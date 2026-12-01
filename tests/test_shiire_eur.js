@@ -125,6 +125,8 @@ if(gasSrc){
   ok('⑦ 下の横のバーがこの表にもつく（.sh-tblwrap）', im.indexOf(".tbl-wrap, .tr-tblwrap, .sh-tblwrap,") >= 0);
   /* ★2026-10-22 ひろみさん「何度も行ったり来たりしてない？」：最初に開いたとき1回だけ。保存・削除のあとだけ読み直す */
   ok('⑦ 最初に開いたとき1回だけ読む（タブを切り替えるたびには読まない）', H.cut(im, 'showPanel').indexOf("!SH.loaded) shiireLoad()") >= 0 && H.cut(im, 'shiireLoad').indexOf('loadShiirePrice') >= 0);
+  /* ★2026-12-01 ひろみさん「安全な方法にしておいて」：輸入ノートの保存は上書きだけ。先に消す（deleteImportBatch）を戻すと、書き込み失敗でノートが丸ごと消える */
+  ok('⑦ 輸入ノートの保存（ynPersist）は消してから書かない（上書きだけ）', H.cut(im, 'ynPersist').indexOf("action:'deleteImportBatch'") < 0 && H.cut(im, 'ynPersist').indexOf("action:'saveImportBatch'") >= 0);
   ok('⑦ 輸入ノートで保存・削除したら次に開いたとき読み直す', H.cut(im, 'ynPersist').indexOf('SH.loaded=false') >= 0 && H.cut(im, 'ynDelete').indexOf('SH.loaded=false') >= 0);
   ok('④ 昔の回は karui:true・status draft・輸入ノートの保存（ynPersist）を通る', /karui:true, farm:farm, status:'draft'/.test(H.cut(im, 'shiireKakoHozon')) && H.cut(im, 'shiireKakoHozon').indexOf('ynPersist(note)') >= 0);
   ok('④ 年度平均は karui を飛ばす', H.cut(im, 'ynNendoRows').indexOf('if(b.karui) return;') >= 0);
