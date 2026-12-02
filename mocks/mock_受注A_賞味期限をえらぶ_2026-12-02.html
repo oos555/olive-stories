@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>【モック】受注A 賞味期限をえらぶ（2026-12-02）</title>
+<style>
+body{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;background:#f7f5ef;color:#2b2a26;margin:0;padding:16px;font-size:14px}
+.mockband{background:#fff3cd;border:2px dashed #e0b84a;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;line-height:1.7}
+h2{margin:6px 0 10px;color:#33421f;font-size:18px}
+.card{background:#fff;border:1px solid #e8e2d8;border-radius:10px;padding:12px;margin-bottom:14px}
+.sec{font-weight:800;color:#33421f;margin-bottom:8px}
+.order-line,.order-line-header{display:grid;grid-template-columns:1.9fr 46px 0.85fr 48px 44px 66px 100px 120px 26px;gap:6px;align-items:center}
+.order-line{padding:8px 10px;background:#f9f8f5;border-radius:8px;margin-bottom:6px}
+.order-line-header{padding:4px 10px;margin-bottom:4px}
+.order-line-header div{font-size:11px;font-weight:700;color:#2b2a26;text-align:center;line-height:1.3}
+.order-line-header div:first-child{text-align:left}
+.order-line select,.order-line input{padding:6px 8px;border:1px solid #d5cfc3;border-radius:6px;font-size:12px;background:#fff;width:100%;box-sizing:border-box}
+.ol-yomi{background:#eef0e8;border:1px dashed #c9c5b8;border-radius:6px;padding:6px 3px;font-size:12.5px;text-align:center;color:#54564d;font-weight:700}
+.ol-goukei{background:#e8f0fe;border:1.5px solid #9dbde0;border-radius:6px;padding:6px 3px;font-size:13px;text-align:center;color:#0c447c;font-weight:800}
+select.exp{font-weight:700}
+select.exp.picked{background:#e7f0da;color:#33421f;border-color:#a8bd7c}
+.btn-sm{background:#efece6;border:1px solid #ddd6ca;border-radius:6px;font-size:12px;padding:4px}
+.hint{font-size:12.5px;color:#57534e;line-height:1.7;margin:8px 0 0}
+table.slip{border-collapse:collapse;width:100%;font-size:13px}
+table.slip th,table.slip td{border:1px solid #c9c5b8;padding:6px 8px;vertical-align:top}
+table.slip th{background:#c9e2a8}
+table.slip th.y{background:#f5e94a}
+td.code{white-space:pre-line;line-height:1.5}
+</style></head><body>
+
+<div class="mockband">✅ 2026-12-02 承認（ひろみさん「OK　実装してください」）。<br>🧪 <b>これはモック（見本）です。</b>本物のアプリにはまだ入っていません。<br>
+「この形でOK」となったら、この見本どおりに受注A（index.html）へ作ります。<br>
+商品の賞味期限（2028.11.11など）は、統合マスタNに登録したものだけが選べます。今回は、輸入した12商品に 2028.11.11 を足します。</div>
+
+<h2>📝 受注A　── 商品の行</h2>
+
+<div class="card">
+  <div class="sec">🧾 お届け先 1：山田 花子 様</div>
+  <div class="order-line-header">
+    <div>商品</div><div>（参考）<br>1箱入り数</div><div>1商品ごとの<br>扱い種別</div><div>バラ</div><div>箱</div><div>合計本数</div><div>状態</div><div>賞味期限</div><div></div>
+  </div>
+  <div id="lines"></div>
+  <p class="hint">・<b>賞味期限</b>は、その商品に登録されている賞味期限から選べます。<br>
+  ・<b>「自動（いつもどおり）」</b>のままなら、今までと同じ賞味期限が発注書に出ます。<br>
+  ・<b>在庫の数は動きません。</b>発注書に書く賞味期限を選ぶだけです。</p>
+</div>
+
+<div class="card">
+  <div class="sec">📄 発注書（倉庫に送る表）に出る形</div>
+  <table class="slip">
+    <thead><tr><th class="y">伝票番号</th><th>商品①コード品名</th><th>商品①数</th></tr></thead>
+    <tbody id="slip"></tbody>
+  </table>
+</div>
+
+<script>
+var LINES=[
+ {name:'オルガニック 100ml',code:'ORG100-5149',hako:24,gift:'ギフト',bara:12,box:0,cond:'正規',exps:['2026.12','2027.11.11','2028.11.11'],auto:'2026.12／2027.11.11',pick:'2028.11.11'},
+ {name:'メメジック 2L',code:'MEM2L-5231',hako:6,gift:'ギフト',bara:6,box:0,cond:'正規',exps:['2027.11.11'],auto:'2027.11.11',pick:''}
+];
+function render(){
+  var h='',s='';
+  LINES.forEach(function(l,i){
+    var opts='<option value=""'+(l.pick?'':' selected')+'>自動（いつもどおり）</option>'+l.exps.map(function(e){return '<option value="'+e+'"'+(l.pick===e?' selected':'')+'>'+e+'</option>';}).join('');
+    h+='<div class="order-line"><select><option>'+l.name+'</option></select><div class="ol-yomi">'+l.hako+'</div>'
+      +'<select><option>'+l.gift+'</option></select><input value="'+l.bara+'"><input value="'+l.box+'"><div class="ol-goukei">'+(l.bara+l.box*l.hako)+'本</div>'
+      +'<select><option>'+l.cond+'</option></select>'
+      +'<select class="exp'+(l.pick?' picked':'')+'" onchange="LINES['+i+'].pick=this.value;render()">'+opts+'</select>'
+      +'<button class="btn-sm">✕</button></div>';
+    var exp=l.pick||l.auto;
+    s+='<tr><td>RT-20261202-'+(1000+i)+'<br>伝票 000000</td><td class="code">'+l.code+'\n'+l.name+'\n賞味期限 '+exp+'</td><td>'+(l.bara+l.box*l.hako)+'本</td></tr>';
+  });
+  document.getElementById('lines').innerHTML=h;
+  document.getElementById('slip').innerHTML=s;
+}
+render();
+</script>
+</body></html>
