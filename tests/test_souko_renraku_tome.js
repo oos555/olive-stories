@@ -299,9 +299,14 @@ ok('⑩のこす道がある（oosLineToHonbuAlways_）',
 /* ★2026-11-13 ひろみさん決め1（mocks/mock_発注書との突き合わせ点検_2026-11-13.html ⑤）：
    🔍 発注書との突き合わせ点検の知らせを、のこす道の【3本目】にした（呼ぶのは oosTsukiLineHonbu_ の1か所だけ）。
    2本→3本。これ以上増えたら、新しい抜け道。 */
-ok('⑩のこす道を使っているのは3か所だけ（請求書・バサラ発注の受付・発注書との突き合わせ点検）',
-   (GAS.match(/oosLineToHonbuAlways_\(/g) || []).length - 1 === 3,
+/* ★2026-12-02 ひろみさん「1番でいこう。自動で送って例外にして、上の3つの安全策付きで」：
+   原さんへの発送のお知らせメールを送った（送れなかった）報告を、のこす道の【4本目】にした
+   （呼ぶのは oosHassouMail_ の中の1か所だけ）。3本→4本。これ以上増えたら、新しい抜け道。 */
+ok('⑩のこす道を使っているのは4か所だけ（請求書・バサラ発注の受付・発注書との突き合わせ点検・発送のお知らせの報告）',
+   (GAS.match(/oosLineToHonbuAlways_\(/g) || []).length - 1 === 4,
    '（増えていたら、止めたはずのお知らせが抜けています／減っていたら、ゆかちゃんにまた届きません）');
+ok('⑩4本目は 発送のお知らせの oosHassouMail_（2026-12-02）',
+   bodyOf(GAS, 'oosHassouMail_').indexOf('oosLineToHonbuAlways_(') >= 0);
 ok('⑩3本目は 突き合わせ点検の oosTsukiLineHonbu_（2026-11-13）',
    bodyOf(GAS, 'oosTsukiLineHonbu_').indexOf('oosLineToHonbuAlways_(text)') >= 0);
 ok('⑩のこす道を使っているのは【バサラの請求書】',
