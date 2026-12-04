@@ -327,6 +327,7 @@ tr:last-child td{border-bottom:none}
     <div class="ltc-farmtabs" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
       <button class="ltc-farmtab" id="ltc-t-nv" onclick="ltcPickFarm('nv')" style="border:2px solid #bfd6a0;background:#fff;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#33421f">🇹🇷 ノヴァヴェラ</button>
       <button class="ltc-farmtab" id="ltc-t-ltc" onclick="ltcPickFarm('ltc')" style="border:2px solid #bfd6a0;background:#fff;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#33421f">🇮🇹 レ・トレ・コロンネ</button>
+      <button class="ltc-farmtab" id="ltc-t-mz" onclick="ltcPickFarm('mz')" style="border:2px solid #bfd6a0;background:#fff;border-radius:10px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;color:#33421f">🇮🇹 モッジカート</button>
     </div>
     <p style="font-size:12.5px;color:#57534e;margin:0 0 10px">農園ごとに表が分かれています。それぞれ別々に保存されるので、片方を直しても、もう片方の数字は変わりません。</p>
     <div id="prep-farm-nv">
@@ -503,6 +504,31 @@ tr:last-child td{border-bottom:none}
         <p style="font-size:12.5px;color:#57534e;margin:0 0 10px">押すと、日付つきでこの農園の「確定の記録」に残り、<b>輸入ノート（レ・トレ・コロンネ）</b>にカードが1枚できます。ノヴァヴェラの記録とは混ざりません。</p>
         <button class="btn" onclick="ltcFinalize()" style="background:#0f5a4a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:700">✅ この内容で輸入を確定する</button></div>
     </div><!-- /prep-farm-ltc -->
+    <!-- ★2026-12-04 モッジカート用の輸入準備表（承認済みモック mocks/mock_輸入E_輸入準備_モッジカート_2026-12-04.html）
+         ひろみさん「残したいに数字を入れるんじゃなくて、輸入予定数に数字を入れといてください」「数字は全部本数」。サンプル（無償）DOP・IGPを1本ずつ。★消さないでください -->
+    <div id="prep-farm-mz" style="display:none">
+      <div class="card"><div class="sec">🇮🇹 モッジカート　── 黄色に「輸入予定数」を入れるだけ</div>
+        <div style="overflow-x:auto"><table style="min-width:900px;width:100%">
+          <thead><tr>
+            <th>商品名</th><th>品番</th><th>容量</th><th>容器</th><th>入数</th>
+            <th>現在庫</th><th>予約数</th><th>残数</th>
+            <th style="background:#fffbe6">★輸入予定数</th>
+            <th style="background:#f6a83a;color:#3a2400">⬇️最終箱数</th><th style="background:#f6a83a;color:#3a2400">⬇️最終本数</th><th>実際に残る</th>
+          </tr></thead>
+          <tbody id="mz-rows"></tbody>
+        </table></div></div>
+      <div class="card"><div class="sec">🎁 サンプル（無償）</div>
+        <p style="font-size:12.5px;color:#57534e;margin:0 0 10px">農園がつけてくれるサンプルです。<b>代金は払いません</b>（輸送費は当社負担）。輸入ノートには€0（または入れた単価）で乗り、<b>原価には入りません</b>。</p>
+        <div style="overflow-x:auto"><table style="min-width:600px">
+          <thead><tr><th>サンプル名</th><th>容量</th><th>本数</th><th>単価（€）</th><th>メモ</th></tr></thead>
+          <tbody id="mz-srows"></tbody>
+        </table></div></div>
+      <div class="card"><div class="sec">🚚 農園への発注リスト（自動）</div>
+        <div id="mz-order" style="background:#fdf0dc;border-left:5px solid #f6a83a;border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.9"></div></div>
+      <div class="card"><div class="sec">✅ 確定</div>
+        <p style="font-size:12.5px;color:#57534e;margin:0 0 10px">押すと、日付つきでこの農園の「確定の記録」に残り、<b>輸入ノート（モッジカート）</b>にカードが1枚できます。ほかの農園の記録とは混ざりません。</p>
+        <button class="btn" onclick="mzFinalize()" style="background:#0f5a4a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:700">✅ この内容で輸入を確定する</button></div>
+    </div><!-- /prep-farm-mz -->
   </div>
   <div id="panel-trouble" class="panel">
     <style>
@@ -1078,12 +1104,13 @@ const FARM_PRODUCTS = {
     {sku:'PRI250', label:'primo frutto（プリモフルット） 250ml', ml:250},
     {sku:'PRI500', label:'primo frutto（プリモフルット） 500ml', ml:500},
     {sku:'PRI3L',  label:'primo frutto（プリモフルット） 3000ml', ml:3000},
-    {sku:'',       label:'zaitun（ザイトゥーン） 100ml（未登録品）', ml:100},
+    {sku:'ZAI100', label:'zaitun（ザイトゥーン） 100ml', ml:100},   /* ★2026-12-04 品番 ZAI100（ひろみさん指定・名簿へ登録予定） */
     {sku:'ZAI250', label:'zaitun（ザイトゥーン） 250ml', ml:250},
     {sku:'ZAI500', label:'zaitun（ザイトゥーン） 500ml', ml:500},
     {sku:'AGR100', label:'agrumi（アグルミ） 100ml', ml:100},
     {sku:'AGR250', label:'agrumi（アグルミ） 250ml', ml:250},
-    {sku:'AGR3L',  label:'agrumi（アグルミ） 3000ml', ml:3000}
+    {sku:'AGR3L',  label:'agrumi（アグルミ） 3000ml', ml:3000},
+    {sku:'LIM100', label:'limone（リモーネ） 100ml', ml:100}   /* ★2026-12-04 品番 LIM100（ひろみさん指定・名簿へ登録予定） */
   ],
   letrecolonne: [
     {sku:'ARM500', label:'armonia（アルモニア） 500ml', ml:500},
@@ -4387,11 +4414,13 @@ function prepBuildState(){
   var st={v:1,mode:prepMode,history:prepHistory,folderUrl:prepFolderUrl,tableMemo:prepTableMemo,orderNotes:prepOrderNotes,labelLinks:prepLabelLinks,added:prepAdded,removed:prepRemoved,copack:prepCopack,howMode:prepHowMode,p:{}};
   PREP_PRODUCTS.forEach(function(p){ st.p[p.id]={s:p.stock,r:p.res,t:p.target,b:p.box,name:p.name,sku:p.sku,vol:p.vol,cont:p.cont,exp:p.exp,lblLang:p.lblLang,lblPrint:p.lblPrint,lblUrl:p.lblUrl,lblColor:p.lblColor,notes:p.notes,enName:p.enName,manual:p.manual,manualBoxes:p.manualBoxes,manualN:p.manualN,noFarm:p.noFarm,impN:p.impN}; });
   try{ if(typeof ltcBuildState==='function') st.ltc=ltcBuildState(); }catch(eLtc){}   /* ★2026-12-01 レ・トレ・コロンネの表も同じ保存に相乗り（ノヴァヴェラの項目は1つも変えていない） */
+  try{ if(typeof mzBuildState==='function') st.mz=mzBuildState(); }catch(eMz){}   /* ★2026-12-04 モッジカートの表も同じ保存に相乗り（ほかの農園の項目は1つも変えていない） */
   return st;
 }
 function prepApplyState(st){
   if(!st) return;
   try{ if(st.ltc && typeof ltcApplyState==='function'){ ltcApplyState(st.ltc); ltcRender(); } }catch(eLtc){}   /* ★2026-12-01 レ・トレ・コロンネの表 */
+  try{ if(st.mz && typeof mzApplyState==='function'){ mzApplyState(st.mz); mzRender(); } }catch(eMz){}   /* ★2026-12-04 モッジカートの表 */
   if(st.mode) prepMode=st.mode;
   if(st.howMode) prepHowMode=(st.howMode==='bottles')?'bottles':'target';   /* ★2026-11-04 */
   if(st.history) prepHistory=st.history;
@@ -5177,15 +5206,18 @@ function ltcApplyState(st){
     if('s' in s) p.stock=s.s; if('r' in s) p.res=s.r; if('t' in s) p.target=s.t; }); }
 }
 function ltcPickFarm(f){
-  var nv=document.getElementById('prep-farm-nv'), lt=document.getElementById('prep-farm-ltc');
-  if(nv) nv.style.display=(f==='ltc')?'none':'';
+  if(f!=='ltc' && f!=='mz') f='nv';   /* ★2026-12-04 モッジカート（mz）を足した。ノヴァヴェラ・レ・トレ・コロンネの出し方は今までどおり */
+  var nv=document.getElementById('prep-farm-nv'), lt=document.getElementById('prep-farm-ltc'), mz=document.getElementById('prep-farm-mz');
+  if(nv) nv.style.display=(f==='nv')?'':'none';
   if(lt) lt.style.display=(f==='ltc')?'':'none';
-  [['nv','ltc-t-nv'],['ltc','ltc-t-ltc']].forEach(function(x){ var b=document.getElementById(x[1]); if(!b) return;
+  if(mz) mz.style.display=(f==='mz')?'':'none';
+  [['nv','ltc-t-nv'],['ltc','ltc-t-ltc'],['mz','ltc-t-mz']].forEach(function(x){ var b=document.getElementById(x[1]); if(!b) return;
     var on=(x[0]===f); b.style.background=on?'#6b7a3a':'#fff'; b.style.color=on?'#fff':'#33421f'; b.style.borderColor=on?'#6b7a3a':'#bfd6a0'; });
   try{ localStorage.setItem(LTC_FARM_KEY, f); }catch(e){}
   if(f==='ltc') ltcRender();
+  if(f==='mz' && typeof mzRender==='function') mzRender();
 }
-function ltcInitFarm(){ var f='nv'; try{ f=localStorage.getItem(LTC_FARM_KEY)||'nv'; }catch(e){} ltcPickFarm(f==='ltc'?'ltc':'nv'); }
+function ltcInitFarm(){ var f='nv'; try{ f=localStorage.getItem(LTC_FARM_KEY)||'nv'; }catch(e){} ltcPickFarm((f==='ltc'||f==='mz')?f:'nv'); }
 function ltcSet(i,k,v){ var p=LTC_PRODUCTS[i]; if(!p) return; p[k]=parseFloat(v)||0; ltcRender(); try{ prepSaveLocal(); }catch(e){} }
 function ltcRender(){
   var tb=document.getElementById('ltc-rows'); if(!tb) return;
@@ -5240,6 +5272,123 @@ function ltcFinalize(){
   ynCurrent=note; ynOldViewId=null;
   if(typeof prepSendGoToNoteTab==='function') prepSendGoToNoteTab();
   try{ var fs=document.getElementById('yn-farm'); if(fs){ fs.value='letrecolonne'; } }catch(e){}
+  if(typeof ynRenderDetail==='function') ynRenderDetail();
+  if(typeof ynRenderCards==='function') ynRenderCards();
+  if(typeof ynScrollToDetail==='function') ynScrollToDetail();
+  if(typeof ynSave==='function') ynSave();
+}
+
+/* ══════ ★2026-12-04 モッジカート用の輸入準備表（プレフィックス mz*） ══════
+   承認済みモック：mocks/mock_輸入E_輸入準備_モッジカート_2026-12-04.html
+   ・ひろみさん「残したいに数字を入れるんじゃなくて、輸入したい、輸入予定数に数字を入れといてください」→ 黄色は「★輸入予定数」
+   ・ひろみさん「数字は全部本数です」→ 入数はすべて1
+   ・ひろみさん「ザイトゥン100とリモーネ100…ZAI100、LIM100で入れておいてください」
+   ・サンプル（無償）：DOP・IGP（どちらもビオ）を1本ずつ。€0で輸入ノートに乗る（品番なしの行＝原価には入らない）
+   ・保存は輸入準備計算保存に mz という名前で相乗り。ノヴァヴェラ・レ・トレ・コロンネの項目には触らない
+   ・確定 → 輸入ノート（farm:mozzicato）にカードを1枚。同じ年月のカードがすでにあれば作らずに開く
+   ・原価データには何も入らない（輸入ノートで「✅ 確定する」を押したときだけ）
+   ★この決めごとを戻さないでください */
+var MZ_PRODUCTS=[
+  {id:'PRI250', name:'プリモフルット 250ml', sku:'PRI250', vol:'250ml', cont:'瓶', box:1, stock:0, res:0, imp:24},
+  {id:'PRI100', name:'プリモフルット 100ml', sku:'PRI100', vol:'100ml', cont:'瓶', box:1, stock:0, res:0, imp:12},
+  {id:'ZAI250', name:'ザイトゥーン 250ml',   sku:'ZAI250', vol:'250ml', cont:'瓶', box:1, stock:0, res:0, imp:24},
+  {id:'ZAI100', name:'ザイトゥーン 100ml',   sku:'ZAI100', vol:'100ml', cont:'瓶', box:1, stock:0, res:0, imp:12},
+  {id:'AGR100', name:'アグルミ 100ml',       sku:'AGR100', vol:'100ml', cont:'瓶', box:1, stock:0, res:0, imp:4},
+  {id:'LIM100', name:'リモーネ 100ml',       sku:'LIM100', vol:'100ml', cont:'瓶', box:1, stock:0, res:0, imp:2}
+];
+var MZ_SAMPLES=[
+  {id:'DOP', name:'DOP サンプル（ビオ）', vol:'（農園から）', n:1, eur:0, memo:'campionatura DOP biologico'},
+  {id:'IGP', name:'IGP サンプル（ビオ）', vol:'（農園から）', n:1, eur:0, memo:'campionatura IGP biologico'}
+];
+var mzHistory=[];
+function mzCalc(p){
+  var stock=parseFloat(p.stock)||0, res=parseFloat(p.res)||0, imp=Math.max(parseFloat(p.imp)||0,0), box=parseFloat(p.box)||0;
+  var remain=stock-res;
+  var fb=box>0?Math.ceil(imp/box):null; var fn=box>0?fb*box:imp;
+  return {remain:remain, fb:fb, fn:fn, real:remain+fn};
+}
+function mzBuildState(){
+  var st={v:1, history:mzHistory, p:{}, s:{}};
+  MZ_PRODUCTS.forEach(function(p){ st.p[p.id]={s:p.stock, r:p.res, i:p.imp}; });
+  MZ_SAMPLES.forEach(function(x){ st.s[x.id]={n:x.n, e:x.eur}; });
+  return st;
+}
+function mzApplyState(st){
+  if(!st) return;
+  if(Array.isArray(st.history)) mzHistory=st.history;
+  if(st.p){ MZ_PRODUCTS.forEach(function(p){ var s=st.p[p.id]; if(!s) return;
+    if('s' in s) p.stock=s.s; if('r' in s) p.res=s.r; if('i' in s) p.imp=s.i; }); }
+  if(st.s){ MZ_SAMPLES.forEach(function(x){ var s=st.s[x.id]; if(!s) return;
+    if('n' in s) x.n=s.n; if('e' in s) x.eur=s.e; }); }
+}
+function mzSet(i,k,v){ var p=MZ_PRODUCTS[i]; if(!p) return; p[k]=parseFloat(v)||0; mzRender(); try{ prepSaveLocal(); }catch(e){} }
+function mzSSet(i,k,v){ var x=MZ_SAMPLES[i]; if(!x) return; x[k]=parseFloat(v)||0; mzRender(); try{ prepSaveLocal(); }catch(e){} }
+function mzRender(){
+  var tb=document.getElementById('mz-rows'); if(!tb) return;
+  var h='', o='', sh='';
+  var inp='width:64px;font-size:14px;padding:3px;text-align:right;border:1px solid #d8cfc4;border-radius:5px';
+  MZ_PRODUCTS.forEach(function(p,i){ var c=mzCalc(p);
+    h+='<tr><td style="text-align:left;font-weight:700">'+p.name+'</td><td>'+p.sku+'</td><td>'+p.vol+'</td><td>'+p.cont+'</td><td>'+p.box+'</td>'
+      +'<td><input value="'+p.stock+'" onchange="mzSet('+i+',\'stock\',this.value)" style="'+inp+'"></td>'
+      +'<td><input value="'+p.res+'" onchange="mzSet('+i+',\'res\',this.value)" style="'+inp+'"></td>'
+      +'<td style="text-align:center">'+c.remain+'</td>'
+      +'<td style="background:#fffbe6;text-align:center"><input value="'+p.imp+'" onchange="mzSet('+i+',\'imp\',this.value)" style="'+inp+';border:2px solid #e0b84a"></td>'
+      +'<td style="background:#fde3b3;font-weight:800;font-size:15px;color:#7a2f00;text-align:center">'+(c.fb!=null?c.fb:'—')+'箱</td>'
+      +'<td style="background:#fde3b3;font-weight:800;font-size:15px;color:#7a2f00;text-align:center">'+c.fn+'本</td>'
+      +'<td style="text-align:center">'+c.real+'</td></tr>';
+    if(c.fn>0) o+='・'+p.name+'：'+c.fb+'箱（'+c.fn+'本）<br>';
+  });
+  MZ_SAMPLES.forEach(function(x,i){
+    sh+='<tr><td style="text-align:left;font-weight:700">'+x.name+'</td><td>'+x.vol+'</td>'
+      +'<td><input value="'+x.n+'" onchange="mzSSet('+i+',\'n\',this.value)" style="'+inp+'"></td>'
+      +'<td><input value="'+x.eur+'" onchange="mzSSet('+i+',\'eur\',this.value)" style="'+inp+'"></td>'
+      +'<td style="text-align:left">'+x.memo+'</td></tr>';
+    if((parseFloat(x.n)||0)>0) o+='・🎁 '+x.name+'：'+x.n+'本（サンプル・€'+x.eur+'）<br>';
+  });
+  tb.innerHTML=h;
+  var sb=document.getElementById('mz-srows'); if(sb) sb.innerHTML=sh;
+  var od=document.getElementById('mz-order'); if(od) od.innerHTML=o||'（発注するものはありません）';
+}
+function mzFinalize(){
+  var rows=MZ_PRODUCTS.map(function(p){ return {p:p, c:mzCalc(p)}; }).filter(function(r){ return r.c.fn>0; });
+  var samples=MZ_SAMPLES.filter(function(x){ return (parseFloat(x.n)||0)>0; });
+  if(!rows.length && !samples.length){ alert('輸入する商品がありません（発注が0本です）。'); return; }
+  var d=new Date(); var ymDef=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2);
+  var ym=prompt('輸入年月を入れてください（例 2026-12）', ymDef); if(ym==null) return; ym=String(ym).trim();
+  if(!/^\d{4}-\d{2}$/.test(ym)){ alert('輸入年月を「2026-12」の形で入れてください。'); return; }
+  var ex=(typeof prepSendFindNote==='function')?prepSendFindNote('mozzicato', ym):null;
+  if(ex){ alert('モッジカートの '+ym+' のカードはすでにあります。そのカードを開きます（もう1枚は作りません）。'); if(typeof prepSendOpenExisting==='function') prepSendOpenExisting(ex.id); return; }
+  var msg='この内容で輸入を確定して、輸入ノート（モッジカート '+ym+'）に送りますか？\n\n';
+  rows.forEach(function(r){ msg+='・'+r.p.name+'：'+r.c.fb+'箱（'+r.c.fn+'本）\n'; });
+  samples.forEach(function(x){ msg+='・🎁 '+x.name+'：'+x.n+'本（サンプル・€'+x.eur+'）\n'; });
+  if(!confirm(msg)) return;
+  var dateStr=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  var sampleTxt=samples.map(function(x){ return x.name+'×'+x.n+'本（€'+x.eur+'）'; }).join('・');
+  var snap={ id:'mz_'+Date.now(), date:d.toISOString(), dateStr:dateStr, yearMonth:ym,
+    total:rows.reduce(function(a,r){ return a+r.c.fn; },0),
+    items:rows.map(function(r){ return {jpname:r.p.name, sku:r.p.sku, vol:r.p.vol, cont:r.p.cont, box:r.p.box, finalBox:r.c.fb, finalN:r.c.fn}; }),
+    samples:samples.map(function(x){ return {name:x.name, n:x.n, eur:x.eur, memo:x.memo}; }) };
+  var lines=rows.map(function(r){
+      var w=(typeof ynWeightFor==='function'?ynWeightFor(r.p.sku):null)||{};
+      return { sku:r.p.sku, eur:'', qty:r.c.fn,
+               ml:(w.ml!=null?w.ml:''), oilG:(w.oil!=null?w.oil:''), contG:(w.cont!=null?w.cont:''),
+               g:(w.total!=null?w.total:'') };
+    });
+  samples.forEach(function(x){ lines.push({ sku:'', eur:String(x.eur), qty:x.n, ml:'', oilG:'', contG:'', g:'' }); });   /* サンプル：品番なし＝原価に入らない */
+  var note={ id:'note_'+Date.now(), kind:'note', farm:'mozzicato', status:'draft', yearMonth:ym,
+    exchangeRate:'', invoiceNo:'', shipInvoiceNo:'', blNo:'',
+    lines: lines,
+    exp:{ airEur:'', airDiscEur:'', airDiscMemo:'', taxImport:'', taxCustoms:'', taxOther:'',
+          sagawaAirport:'', sagawaTransport:'', warehouse:'', otherJp:'', otherJpMemo:'' },
+    adjEur:'', adjMemo:'',
+    notes:'輸入準備計算（モッジカート）から送りました（'+dateStr+'）'+(sampleTxt?('／🎁 サンプル（無償・代金は払わない・輸送費は当社負担・原価に入れない）：'+sampleTxt+'。品番なしの行がサンプルです'):''),
+    createdAt:new Date().toISOString(), fromPrepId:snap.id };
+  snap.sentToNote={ noteId:note.id, farm:'mozzicato', yearMonth:ym };
+  mzHistory.unshift(snap);
+  try{ prepSaveLocal(); }catch(e){}
+  ynCurrent=note; ynOldViewId=null;
+  if(typeof prepSendGoToNoteTab==='function') prepSendGoToNoteTab();
+  try{ var fs=document.getElementById('yn-farm'); if(fs){ fs.value='mozzicato'; } }catch(e){}
   if(typeof ynRenderDetail==='function') ynRenderDetail();
   if(typeof ynRenderCards==='function') ynRenderCards();
   if(typeof ynScrollToDetail==='function') ynScrollToDetail();
