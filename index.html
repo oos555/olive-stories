@@ -498,7 +498,7 @@ body{background:#fff}
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-02-01">
+<meta name="oos-version" content="2026-12-07-01">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -13694,6 +13694,16 @@ function renderRtPreview(){
     +'<div class="fg" style="margin-top:12px"><label>お客様へのひとこと <span style="font-size:13px;color:#2b2a26">（任意・最大100文字・納品書に載ります・定型文のようなお礼文章ではなく、伝えたい大切なことを書く場所です）</span></label>'
       +'<textarea id="rt-okyaku-msg" maxlength="100" rows="2" oninput="rtOkyakuMsg(this)" style="width:100%;box-sizing:border-box;font-size:14px;padding:8px 10px;border:1.5px solid #9aa47c;border-radius:9px;resize:none" placeholder="例：一部不良品を含みます、ご理解いただきありがとうございます。">'+esc(p.okyakuMsg||'')+'</textarea>'
       +'<div id="rt-okyaku-kazu" style="text-align:right;font-size:12px;color:#8a8578">'+String(p.okyakuMsg||'').length+' / 100文字</div></div>'
+    /* ★2026-12-07 承認済みモック mock_RT取込_倉庫への連絡_2026-12-07.html（ゆかちゃん依頼・ひろみさん承認）
+       　「RTデータ取り込みのところで備考欄が書けるとありがたい」
+       　今までは備考を入れたいときだけ受注登録画面へ移って入れ直していた。
+       　ここに書いた言葉は applyRtToOrderForm で届け先カードの「倉庫への連絡」に入り、発注書のU列（備考）へ行きます。
+       　納品書には載りません（お客様へのひとことは上の欄）。★この欄を消さないでください。 */
+    +'<div style="background:#f3f8ec;border:2.5px solid #6b9a3a;border-radius:12px;padding:12px 13px 10px;margin-top:14px">'
+      +'<label style="font-size:13.5px;font-weight:700;display:block;margin-bottom:4px">倉庫への連絡 <span style="font-size:13px;color:#2b2a26">（任意）</span></label>'
+      +'<input type="text" id="rt-souko-msg" value="'+esc(p.soukoMsg||'')+'" oninput="rtParsed.soukoMsg=this.value" placeholder="例：その他同梱物の指定など" style="width:100%;box-sizing:border-box;font-size:14px;padding:8px 10px;border:1.5px solid #8fb070;border-radius:9px">'
+      +'<div style="font-size:12px;color:#4a5a24;margin-top:5px;line-height:1.7">🏭 <b>倉庫さんだけが見る欄です。納品書には載りません。</b><br>書いた言葉は、発注書（倉庫用スプシ）の<b>U列（備考）</b>に入ります。</div>'
+    +'</div>'
     +'<div id="rt-actions-slot" style="margin-top:14px"></div>'
     +'<div style="background:#fef9c3;border:2px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-top:14px">'
       +'<div style="font-size:15px;font-weight:700;color:#78350f;margin-bottom:8px">⚠️ 伝票と納品書を確認しましたか？</div>'
@@ -14908,6 +14918,11 @@ function applyRtToOrderForm(rtNokoru){
   if(!rtLines.length){ alert('商品が特定できていません。商品を選んでから進んでください。'); return; }
   window._rtExtraDoc = (rtExtraDocUrl ? {url:rtExtraDocUrl, name:rtExtraDocName} : null);  // 追加の説明PDFを注文へ引き継ぐ
   const memoText = ['RT伝票取込', p.slipNo?('伝票番号 '+p.slipNo):'', p.deliveryDate?('納品予定日 '+p.deliveryDate):'', p.dept?('納品先 '+p.dept):''].filter(Boolean).join(' ／ ');
+  /* ★2026-12-07 承認済みモック mock_RT取込_倉庫への連絡_2026-12-07.html：RT取込で書いた「倉庫への連絡」。
+     　自動の文（RT伝票取込…／EC注文…）の【後ろ】に続けます（ひろみさん承認③）。
+     　先頭の「RT伝票取込」は見張りの目印なので、前に置かないでください。 */
+  const rtSoukoMsg = String(p.soukoMsg || '').trim();
+  const rtSoukoTsuki = rtSoukoMsg ? (' ／ ' + rtSoukoMsg) : '';
 
   // 発注元（＝御中先。RTはホテル・レストラン）
   const clientEl = document.getElementById('o-client');
@@ -14946,7 +14961,7 @@ function applyRtToOrderForm(rtNokoru){
     rtSetVal(card,'zip', EC_WAREHOUSE.zip);
     rtSetVal(card,'addr', EC_WAREHOUSE.addr);
     rtSetVal(card,'tel', EC_WAREHOUSE.tel);
-    rtSetVal(card,'note', memoText + ' ／ EC注文（リゾートトラスト通販倉庫あて）');
+    rtSetVal(card,'note', memoText + ' ／ EC注文（リゾートトラスト通販倉庫あて）' + rtSoukoTsuki);
     rtSetVal(card,'okyakuMsg', p.okyakuMsg || '');   /* ★2026-09-25 お客様へのひとこと */
   } else {
     rtSetVal(card,'companyName', p.recipientName);
@@ -14955,7 +14970,7 @@ function applyRtToOrderForm(rtNokoru){
     rtSetVal(card,'zip', p.zip);
     rtSetVal(card,'addr', p.addr);
     rtSetVal(card,'tel', p.tel);
-    rtSetVal(card,'note', memoText);
+    rtSetVal(card,'note', memoText + rtSoukoTsuki);
     rtSetVal(card,'okyakuMsg', p.okyakuMsg || '');   /* ★2026-09-25 お客様へのひとこと */
   }
 

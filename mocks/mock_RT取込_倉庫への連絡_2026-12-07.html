@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モック：RT伝票取込に「倉庫への連絡」欄を足す（2026-12-07）</title>
+<style>
+  body{margin:0;background:#fbfaf6;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;color:#2b2a26;line-height:1.7}
+  .wrap{max-width:860px;margin:0 auto;padding:22px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px;color:#33421f}
+  .sub{font-size:13px;color:#6b6a63;margin-bottom:18px}
+  .box{background:#fff;border:1.5px solid #e2ddce;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+  .box h2{font-size:16px;margin:0 0 8px;color:#33421f}
+  .ima{background:#fff8f6;border-color:#f0c9c2}
+  .ato{background:#f6faf0;border-color:#cfe0b8}
+  .step{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+  .step span{background:#fff;border:1.5px solid #d5cfc3;border-radius:8px;padding:5px 10px;font-weight:700}
+  .step b.arrow{color:#8a8578}
+  .step .bad{border-color:#e9a79e;color:#a32d2d;background:#fff4f2}
+  .step .good{border-color:#9fc08a;color:#2f5a1c;background:#f1f8ea}
+  .lbl{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;margin-bottom:6px}
+  .lbl.now{background:#fde2dd;color:#a32d2d}
+  .lbl.new{background:#dcefd0;color:#2f5a1c}
+
+  /* 画面のまね（受注Ａ ② 確認・修正 の下のほう） */
+  .screen{background:#fff;border:2px solid #b9d0e3;border-radius:14px;padding:16px;margin:10px 0 16px}
+  .screen .ttl{display:inline-block;background:#1f4a6d;color:#fff;padding:3px 10px;border-radius:99px;font-weight:700;font-size:12px;margin-bottom:10px}
+  .fg{margin-top:12px}
+  .fg label{display:block;font-size:13.5px;font-weight:700;margin-bottom:4px}
+  .fg small{font-size:12.5px;color:#57534e;font-weight:400}
+  textarea,input[type=text]{width:100%;box-sizing:border-box;font-size:14px;padding:8px 10px;border-radius:9px;font-family:inherit}
+  .okyaku textarea{border:1.5px solid #9aa47c;resize:none}
+  .new-field{position:relative;background:#f3f8ec;border:2.5px solid #6b9a3a;border-radius:12px;padding:12px 13px 10px;margin-top:14px}
+  .new-field .badge{position:absolute;top:-11px;right:12px;background:#6b9a3a;color:#fff;font-size:11.5px;font-weight:800;padding:2px 10px;border-radius:99px}
+  .new-field input{border:1.5px solid #8fb070}
+  .note{font-size:12px;color:#4a5a24;margin-top:5px;line-height:1.7}
+  .grey-btn{display:block;width:100%;background:#eef4f9;border:1.5px solid #b9d0e3;border-radius:10px;color:#1f4a6d;font-weight:800;font-size:15px;padding:11px;margin-top:14px;text-align:center}
+  .confirm{background:#fef9c3;border:2px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-top:14px}
+  .confirm .q{font-size:15px;font-weight:700;color:#78350f;margin-bottom:8px}
+  .blue{display:block;width:100%;background:#2563eb;border:none;border-radius:10px;color:#fff;font-weight:800;font-size:16px;padding:14px;margin-top:10px;text-align:center}
+  .white{display:inline-block;background:#fff;border:1.5px solid #9d957f;border-radius:9px;color:#4a4a44;font-weight:700;font-size:13px;padding:9px 14px;margin-top:6px}
+
+  /* 発注書のまね */
+  table{border-collapse:collapse;width:100%;font-size:12.5px;background:#fff}
+  th,td{border:1px solid #d5cfc3;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#f2f0e8;font-weight:700;white-space:nowrap}
+  td.u{background:#f3f8ec;font-weight:700;color:#2f5a1c}
+  .dim{color:#8a8578}
+  .q-list li{margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>モック：RT伝票取込に「倉庫への連絡」欄を足す</h1>
+  <div class="sub">受注Ａ（index.html）／RTデータ取込 ②「発注伝票を取り込む」の確認画面 ／ 2026-12-07 ゆかちゃん依頼</div>
+
+  <!-- ① ゆかちゃんの困りごと -->
+  <div class="box ima">
+    <span class="lbl now">いま</span>
+    <h2>倉庫に一言伝えたいときだけ、遠回りになっている</h2>
+    <div class="step">
+      <span>伝票PDFを入れる</span><b class="arrow">→</b>
+      <span>確認・修正</span><b class="arrow">→</b>
+      <span class="bad">「▶ 受注登録画面をひらいて入力する」へ移る</span><b class="arrow">→</b>
+      <span class="bad">もう一度入力し直す</span><b class="arrow">→</b>
+      <span class="bad">「倉庫への連絡（任意）」に書く</span>
+    </div>
+    <div style="font-size:13px;margin-top:8px">RT伝票取込の画面には、倉庫さんに伝える欄がありません。<br>そのため備考を入れたいときだけ、青いボタン（1回で登録して発注書まで送る）が使えず、受注登録の画面へ移って入れ直しになっています。</div>
+  </div>
+
+  <div class="box ato">
+    <span class="lbl new">これから</span>
+    <h2>RT伝票取込の画面で、そのまま書ける</h2>
+    <div class="step">
+      <span>伝票PDFを入れる</span><b class="arrow">→</b>
+      <span>確認・修正</span><b class="arrow">→</b>
+      <span class="good">「倉庫への連絡（任意）」に書く</span><b class="arrow">→</b>
+      <span class="good">✅ 青いボタン1回で発注書まで</span>
+    </div>
+    <div style="font-size:13px;margin-top:8px">書いた言葉は、<b>倉庫用スプシ（発注書）のU列＝備考</b>に入ります。受注登録画面に移る必要はなくなります。</div>
+  </div>
+
+  <!-- ② 画面のモック -->
+  <h2 style="font-size:16px;color:#33421f;margin:22px 0 2px">画面のイメージ（② 確認・修正 の下のほう）</h2>
+  <div style="font-size:12.5px;color:#6b6a63">上のお届け先・商品明細は今のままなので省略しています。<b style="color:#2f5a1c">緑の枠が新しく足す欄</b>です。試しに文字を打つと、下の発注書のまねに反映されます。</div>
+
+  <div class="screen">
+    <span class="ttl">② 確認・修正</span>
+    <div class="dim" style="font-size:12.5px">（お届け先・納品書番号・商品明細 … 今のまま）</div>
+
+    <div class="fg okyaku">
+      <label>お客様へのひとこと <small>（任意・最大100文字・納品書に載ります・定型文のようなお礼文章ではなく、伝えたい大切なことを書く場所です）</small></label>
+      <textarea rows="2" placeholder="例：一部不良品を含みます、ご理解いただきありがとうございます。"></textarea>
+    </div>
+
+    <div class="new-field">
+      <span class="badge">新しく足す</span>
+      <label style="font-size:13.5px;font-weight:700;display:block;margin-bottom:4px">倉庫への連絡 <small>（任意）</small></label>
+      <input type="text" id="souko" oninput="hanei()" placeholder="例：その他同梱物の指定など">
+      <div class="note">🏭 <b>倉庫さんだけが見る欄です。納品書には載りません。</b><br>書いた言葉は、発注書（倉庫用スプシ）の<b>U列（備考）</b>に入ります。</div>
+    </div>
+
+    <div class="grey-btn">🖨️ 納品書をPDFで取り出す（確認・印刷・保存）</div>
+
+    <div class="confirm">
+      <div class="q">⚠️ 伝票と納品書を確認しましたか？</div>
+      <label style="font-size:14px;font-weight:700"><input type="checkbox" checked> 伝票の内容と、作られる納品書が合っていることを確認しました</label>
+      <div class="blue">✅ この内容で登録して、発注書まで送る（書類2つも貼ります）</div>
+      <div style="margin-top:12px;padding-top:10px;border-top:1px dashed #d8c99a;font-size:12.5px;color:#6b6a63">ふつうと違う入力をしたいとき（分類を付ける・特別な指示を書くなど）は、こちら：<br>
+        <span class="white">▶ 受注登録画面をひらいて入力する（今までどおり）</span></div>
+    </div>
+  </div>
+
+  <!-- ③ どこに入るか -->
+  <h2 style="font-size:16px;color:#33421f;margin:22px 0 6px">発注書（倉庫用スプシ）に入るところ</h2>
+  <table>
+    <tr><th>B 伝票番号</th><th>お届け先 氏名</th><th>O お届け日</th><th>…</th><th>U 備考</th></tr>
+    <tr>
+      <td>123456</td><td>（施設名 部門）</td><td>2026/12/10</td><td class="dim">…</td>
+      <td class="u" id="ucell"><span class="dim">RT伝票取込 ／ 納品先 （部門） ｜ 【RT 注文番号】</span></td>
+    </tr>
+  </table>
+  <div style="font-size:12px;color:#6b6a63;margin-top:6px">伝票番号はB列、納品予定日はO列のまま（2026-09-13の決まりどおり、備考には戻しません）。<br>今まで自動で入っていた文（RT伝票取込・納品先／ECのときは「EC注文…」）と印（注文番号など）は今までどおり入ります。<b>ゆかちゃんの文は、自動の文の後ろ・印の前に入ります</b>（2026-12-07 ひろみさん承認③）。</div>
+
+  <!-- ④ 決めてほしいこと -->
+  <div class="box" style="margin-top:22px">
+    <h2>ひろみさんに決めてほしいこと</h2>
+    <ol class="q-list" style="font-size:13.5px;padding-left:20px;margin:0">
+      <li><b>欄の名前</b>：受注登録画面と同じ「倉庫への連絡（任意）」にしました（2026-09-25の決まりに合わせています）。これでよいですか？</li>
+      <li><b>置く場所</b>：「お客様へのひとこと」のすぐ下にしました。2つを並べて「お客様に見せる／倉庫だけに見せる」の違いが分かるようにしています。</li>
+      <li><b>ECの注文のとき</b>：今は備考に「通販倉庫に納品しています」が自動で入ります。ゆかちゃんの文は、その<b>後ろ</b>に続けて入れる形でよいですか？</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+function hanei(){
+  var v = document.getElementById('souko').value.trim();
+  var c = document.getElementById('ucell');
+  c.innerHTML = '<span class="dim">RT伝票取込 ／ 納品先 （部門）</span>' + (v ? ' ／ ' + v.replace(/[&<>]/g,function(s){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[s];}) : '') + ' <span class="dim">｜ 【RT 注文番号】</span>';
+}
+</script>
+</body>
+</html>
