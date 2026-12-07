@@ -174,6 +174,12 @@ ok('⑧【動かす】再開（false）にすれば、倉庫のアドレスに�
    ══════════════════════════════════════════════════════════════════════ */
 ok('⑪スイッチの1行がある（OOS_SOUKO_MATOME_ON）', /var OOS_SOUKO_MATOME_ON = (true|false);/.test(GAS));
 ok('⑪まとめる分は3分（ひろみさん「3分、いいね」）', /var OOS_YUKA_MATOME_MIN = 3;/.test(GAS));
+/* ★2026-12-07 ひろみさん「青いボタンを押したら1分以内に届くようにしてほしい」：
+   ふだんは係が最初の🔵から40秒で送る。3分（上の1行）は残してあるが、もう使っていない。予備のタイマーは90秒。 */
+ok('⑪【2026-12-07】まとめるのは最初の🔵から40秒', /var OOS_YUKA_MATOME_BYOU = 40;/.test(GAS));
+ok('⑪【2026-12-07】予備のタイマーは90秒', /var OOS_YUKA_MATOME_YOBI_BYOU = 90;/.test(GAS));
+ok('⑪【2026-12-07】ひとことは AH列（34列目）', /var OOS_YUKA_HITOKOTO_COL = 34;/.test(GAS));
+ok('⑪【2026-12-07】予約のタイマーに3分を使っていない', bodyOf(GAS, 'oosSoukoMatomeYoyaku_').indexOf('OOS_YUKA_MATOME_MIN') < 0);
 ok('⑪通知済みの文言はひろみさん指定のまま', GAS.indexOf("var OOS_YUKA_BTN_GO_TSUCHI = '発送してください（LINE通知済）';") >= 0);
 {
   /* 倉庫のLINEグループへ【直接】送っている場所は、止め木の入口と、この一文の係の2か所だけ */
@@ -183,8 +189,11 @@ ok('⑪通知済みの文言はひろみさん指定のまま', GAS.indexOf("var
   const ms = bodyOf(GAS, 'oosSoukoMatomeSend');
   /* ★2026-09-24 ひろみさん「件数はいらない」 */
   /* ★2026-09-28 ひろみさん承認（モック いま発送する分タブ Q3）：一文にタブの名前とリンクだけ足す。件数・行番号・商品は今も書かない */
-  ok('⑪まとめ送りの文面は一文だけ（件数も商品も書かない・タブの名前とリンクだけ）',
-     GAS.indexOf("var OOS_SOUKO_MATOME_TEXT_IMA = '📦 スプレッドシートに発送依頼を送りました。「🚚 いま発送する分」タブをご覧ください。よろしくお願いします。';") >= 0 && /var text = oosSoukoMatomeBun_\(\);/.test(ms) && ms.indexOf('disp[') < 0);
+  /* ★2026-12-07 ひろみさん決定で変更：行・お名前・お届け日・ひとことを載せる（作れなければ今までの一文で送る） */
+  ok('⑪【2026-12-07】文面は送る瞬間の発注書から作る（oosSoukoMatomeShousai_）。作れなければ今までの一文',
+     GAS.indexOf("var OOS_SOUKO_MATOME_TEXT_IMA = '📦 スプレッドシートに発送依頼を送りました。「🚚 いま発送する分」タブをご覧ください。よろしくお願いします。';") >= 0
+     && ms.indexOf('oosSoukoMatomeShousai_(sh, rows)') >= 0 && ms.indexOf('if(!text) text = oosSoukoMatomeBun_();') >= 0);
+  ok('⑪【2026-12-07】商品の中身（商品名・本数）はLINEに書かない', bodyOf(GAS, 'oosSoukoMatomeShousai_').indexOf('disp[') < 0 && bodyOf(GAS, 'oosSoukoMatomeShousai_').indexOf('d[2]') < 0 && bodyOf(GAS, 'oosSoukoMatomeShousai_').indexOf('d[3]') < 0);
 }
 function ugokasuMatome(){
   const okuri = [], tr = [];
@@ -196,7 +205,10 @@ function ugokasuMatome(){
   const cell = (r) => ({ getValue(){ return rows[r-2].a; }, setValue(v){ rows[r-2].a = v; return this; },
     getNote(){ return rows[r-2].note; }, setNote(n){ rows[r-2].note = n; }, setDataValidation(){} });
   const agCell = (r) => ({ getValue(){ return rows[r-2].ag; }, setValue(v){ rows[r-2].ag = v; return this; }, setFontColor(){ return this; }, setFontWeight(){ return this; } });
-  const sh = { getRange(r, c){ return c === 33 ? agCell(r) : cell(r); }, getConditionalFormatRules(){ return []; }, setConditionalFormatRules(){}, getMaxRows(){ return 10; }, getSheetId(){ return 777; } };
+  const disp = { 2:{ name:'林', day:'2026-12-10', hk:'リーフレット40枚同梱お願いします' }, 3:{ name:'サンクチュアリコート高山', day:'', hk:'' }, 4:{ name:'赤の人', day:'', hk:'' } };
+  const sh = { getRange(r, c, nr, nc){
+      if(nr){ const v = new Array(nc).fill(''); v[10] = disp[r].name; v[14] = disp[r].day; v[33] = disp[r].hk; return { getDisplayValues(){ return [v]; } }; }
+      return c === 33 ? agCell(r) : cell(r); }, getConditionalFormatRules(){ return []; }, setConditionalFormatRules(){}, getMaxRows(){ return 10; }, getSheetId(){ return 777; } };
   const box = {
     console, JSON, Object, Array, String, Number, Math, Date, RegExp, Boolean,
     Logger: { log(){} },
@@ -220,6 +232,8 @@ function ugokasuMatome(){
     + H.cutVar(GAS, 'OOS_YUKA_BTN_GO_TSUCHI') + '\n' + H.cutVar(GAS, 'OOS_YUKA_BTN_BACK') + '\n' + H.cutVar(GAS, 'OOS_MATOME_PROP') + '\n'
     + H.cutVar(GAS, 'OOS_SOUKO_MATOME_TEXT') + '\n' + H.cutVar(GAS, 'OOS_SOUKO_MATOME_TEXT_IMA') + '\n' + H.cutVar(GAS, 'OOS_IMA_SHEET') + '\n' + H.cut(GAS, 'oosSoukoMatomeBun_') + '\n' + H.cutVar(GAS, 'OOS_YUKA_LINE_COL') + '\n' + H.cutVar(GAS, 'OOS_YUKA_LINE_MADA') + '\n'
     + 'var OOS_YUKA_SHEET = "発注書";\n'
+    + H.cutVar(GAS, 'OOS_YC') + '\n' + H.cutVar(GAS, 'OOS_YUKA_MATOME_BYOU') + '\n' + H.cutVar(GAS, 'OOS_YUKA_MATOME_YOBI_BYOU') + '\n' + H.cutVar(GAS, 'OOS_YUKA_HITOKOTO_COL') + '\n'
+    + H.cutVar(GAS, 'OOS_MATOME_KAKARI_PROP') + '\n' + H.cutVar(GAS, 'OOS_MATOME_KAKARI_KONO') + '\n' + H.cut(GAS, 'oosSoukoMatomeShousai_') + '\n' + H.cut(GAS, 'oosSoukoMatomeKakari_') + '\n'
     + H.cut(GAS, 'oosSoukoMatomeYoyaku_') + '\n' + H.cut(GAS, 'oosSoukoMatomeSend') + '\n' + H.cut(GAS, 'oosYukaTsuchiMitame_'), ctx);
   return { box, okuri, tr, rows };
 }
@@ -232,8 +246,9 @@ function ugokasuMatome(){
   ok('⑪【動かす】タイマーは1つだけ（続けて押してもかけ直すだけ）', M.tr.length === 1 && M.tr[0] === 'oosSoukoMatomeSend');
   M.box.oosSoukoMatomeSend();
   ok('⑪【動かす】3分後に倉庫へ1通だけ', M.okuri.length === 1 && M.okuri[0][1] === 'Cd300fca34e5ec3331888c9066fa9c747');
-  ok('⑪【動かす】文面は一文だけ（件数なし）＋「🚚 いま発送する分」タブのリンク',
-     M.okuri[0] && M.okuri[0][0] === '📦 スプレッドシートに発送依頼を送りました。「🚚 いま発送する分」タブをご覧ください。よろしくお願いします。\nhttps://docs.google.com/spreadsheets/d/FILEID/edit#gid=777', '（文面：' + (M.okuri[0] && M.okuri[0][0]) + '）');
+  /* ★2026-12-07 ひろみさん決定の形（ゆかちゃんに送った案のとおり） */
+  ok('⑪【動かす・2026-12-07】文面：件数・行・お名前・お届け日・ひとこと（赤に戻した行は入らない）＋タブのリンク',
+     M.okuri[0] && M.okuri[0][0] === '📦 発送依頼 2件です。よろしくお願いします。\n\n・2行目　林 様　12/10着\n　📝 リーフレット40枚同梱お願いします\n\n・3行目　サンクチュアリコート高山 様　お届け日の指定なし\n\n「🚚 いま発送する分」タブ：https://docs.google.com/spreadsheets/d/FILEID/edit#gid=777', '（文面：' + (M.okuri[0] && M.okuri[0][0]) + '）');
   ok('⑪【動かす】知らせた行のAG列は「📨 知らせました（時刻）」', /^📨 知らせました /.test(M.rows[0].ag) && /^📨 知らせました /.test(M.rows[1].ag));
   ok('⑪【動かす】赤に戻した行のAG列の⏳は消える', M.rows[2].ag === '');
   ok('⑪【動かす】知らせた行のA列は「発送してください（LINE通知済）」', M.rows[0].a === '発送してください（LINE通知済）' && M.rows[1].a === '発送してください（LINE通知済）');
@@ -242,6 +257,25 @@ function ugokasuMatome(){
   M.box.oosSoukoMatomeSend();
   ok('⑪【動かす】もう一度動いても二重には送らない', M.okuri.length === 1);
   ok('⑪【動かす】タイマーは残らない', M.tr.length === 0);
+}
+/* ★2026-12-07 係（最初の🔵が40秒待って送る）の見張り */
+{
+  const M = ugokasuMatome();
+  let neta = 0; M.box.Utilities.sleep = function(ms){ neta = ms; };
+  const k1 = M.box.oosSoukoMatomeYoyaku_('K1', 2);
+  const k2 = M.box.oosSoukoMatomeYoyaku_('K2', 3);
+  ok('⑪【動かす・2026-12-07】最初の🔵が係になる', k1 > 0);
+  ok('⑪【動かす・2026-12-07】続けての🔵は係にならない（同じ1通に入る）', k2 === 0);
+  vm.runInContext('OOS_MATOME_KAKARI_KONO = ' + k1 + '; oosSoukoMatomeKakari_();', vm.createContext(M.box));
+  ok('⑪【動かす・2026-12-07】係は40秒以内だけ待つ（1分を超えない）', neta > 0 && neta <= 40000, '（待った：' + neta + 'ms）');
+  ok('⑪【動かす・2026-12-07】係が2行を1通で送る', M.okuri.length === 1 && M.okuri[0][0].indexOf('発送依頼 2件') >= 0);
+  ok('⑪【動かす・2026-12-07】送ったら予備のタイマーは残らない', M.tr.length === 0);
+  const k3 = M.box.oosSoukoMatomeYoyaku_('K3', 4);
+  ok('⑪【動かす・2026-12-07】送ったあとの🔵は、次の係になる', k3 > 0);
+}
+{
+  const oe = bodyOf(GAS, 'oosYukaOnEdit');
+  ok('⑪【2026-12-07】係の送りは onEdit の最後（いま発送する分を作ったあと）', oe.indexOf('oosSoukoMatomeKakari_()') > oe.indexOf('oosImaHassouTsukuru_()'));
 }
 /* ⑪ 2通目は行かない（2026-09-25 ひろみさん「バサラで流した後に、普通の発注書でも青色に変えた時に、また2通目がいかないように」）
    本物の oosYukaShipGo_ を動かして、「📨 知らせました」のある行をもう一度🔵にしても予約しないことを確かめます。 */
