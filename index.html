@@ -498,7 +498,7 @@ body{background:#fff}
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-07-01">
+<meta name="oos-version" content="2026-12-07-02">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -9258,6 +9258,9 @@ function basaraOrderNoOf(o){                   // メモから発注番号を取
    ══════════════════════════════════════════════════════════════════════ */
 var docVretsu = null;          /* ふだ（転記キー）→ [{文字,リンク}] */
 var docVretsuChu = false;
+/* ★2026-12-07 同じ読み取りで、発注書の【行番号とA列の状態】も控えます（RT伝票を「あとから貼る」の候補に出すため）。
+   　読むだけ・新しく読みに行かない（docVretsu と同じ1回の返事から作る） */
+var docGyou = null;            /* ふだ（転記キー）→ { 行, 状態 } */
 async function docVretsuYomu(force){
   if(docVretsuChu) return docVretsu;
   if(docVretsu && !force) return docVretsu;
@@ -9266,12 +9269,14 @@ async function docVretsuYomu(force){
     var r = await fetch(GAS_URL + '?action=oosYukaDocCheck&all=1');
     var d = await r.json();
     var rows = (d && d.data && d.data['行']) || [];
-    var map = {};
+    var map = {}, gyou = {};
     rows.forEach(function(x){
       var key = String(x['転記キー'] || '').trim();
       if(key) map[key] = x['V列の書類'] || [];
+      if(key) gyou[key] = { 行: x['行'], 状態: String(x['A列_状態'] || '') };   /* ★2026-12-07 */
     });
     docVretsu = map;
+    docGyou = gyou;
   }catch(e){ if(typeof oosShippai === 'function') oosShippai('発注書の書類を読むところ', e); }
   docVretsuChu = false;
   return docVretsu;
@@ -13704,6 +13709,8 @@ function renderRtPreview(){
       +'<input type="text" id="rt-souko-msg" value="'+esc(p.soukoMsg||'')+'" oninput="rtParsed.soukoMsg=this.value" placeholder="例：その他同梱物の指定など" style="width:100%;box-sizing:border-box;font-size:14px;padding:8px 10px;border:1.5px solid #8fb070;border-radius:9px">'
       +'<div style="font-size:12px;color:#4a5a24;margin-top:5px;line-height:1.7">🏭 <b>倉庫さんだけが見る欄です。納品書には載りません。</b><br>書いた言葉は、発注書（倉庫用スプシ）の<b>U列（備考）</b>に入ります。</div>'
     +'</div>'
+    /* ★2026-12-07 承認済みモック mock_RT取込_あとから書類を貼る_2026-12-07.html：先に入れた注文に、あとから書類を貼る枠（候補があるときだけ出ます） */
+    +'<div id="rt-ato-panel"></div>'
     +'<div id="rt-actions-slot" style="margin-top:14px"></div>'
     +'<div style="background:#fef9c3;border:2px solid #f59e0b;border-radius:12px;padding:12px 14px;margin-top:14px">'
       +'<div style="font-size:15px;font-weight:700;color:#78350f;margin-bottom:8px">⚠️ 伝票と納品書を確認しましたか？</div>'
@@ -13727,6 +13734,8 @@ function renderRtPreview(){
      　★この1行を消さないでください。消すとボタンが消えたままになります。 */
   rtActionsPutBack();
   if(typeof rtSetActionsEnabled==='function') rtSetActionsEnabled(true);
+  /* ★2026-12-07 あとから貼る枠：手元の情報ですぐ描き、発注書の様子は1回だけ読みに行って描き直す */
+  try{ rtAtoEgaku_(); rtAtoYomu_(); }catch(_eA){}
 }
 /* ══════════════════════════════════════════════════════════════════════
    🗑 RT専用の納品書（rtDeliveryNoteHtml / rtDeliveryNoteCss / RT_SEAL_IMG）は
@@ -14862,6 +14871,7 @@ async function rtIkkiOkuriNaoshi(){
   rtIkkiIma('⏳ 同じ内容をもう一度送っています…' + RT_IKKI_MATTE);
   var res = await rtIkkiOkuru_(n.moji);
   if(res && res.status === 'ok' && !n.docsOnly && typeof orders !== 'undefined' && orders.indexOf(o) < 0) orders.push(o);
+  if(n.ato && res && res.status === 'ok' && typeof rtAtoShirushi_ === 'function') rtAtoShirushi_(o, n.ato);   /* ★2026-12-07 あとから貼る：もう一度送って届いたときも印を付ける */
   rtIkkiKekkaDasu_(o, res, !!n.docsOnly);
 }
 /* 同じ伝票がもう登録されているとき：V列を見て、足りなければ［📄 この注文に、書類2つを貼り直す］を出す */
@@ -14895,6 +14905,232 @@ async function rtIkkiHariNaoshi1(id){
   _rtIkkiNimotsu = { moji:moji, id:o.id, docsOnly:true, order:o };
   var res = await rtIkkiOkuru_(moji);
   rtIkkiKekkaDasu_(o, res, true);
+}
+/* ══════════════════════════════════════════════════════════════════════
+   📌 RT伝票を、先に入れた注文に【あとから】貼る　★2026-12-07 ひろみさん承認
+   承認済みモック：mocks/mock_RT取込_あとから書類を貼る_2026-12-07.html
+   ──────────────────────────────────────────────────────────────────────
+   ゆかちゃん：「先にスプシに入れて後からRTデータ取り込みで受注伝票と納品書を入れることはできるでしょうか？」
+   　「まさに今の状況で、70箱決まってるけど、アイポーターがまだ来ない時です。あとは、送料が直前まで
+   　（ユアストーリーなど梱包するまでわからない個数の時）わからない時は伝票作成できないため、スプシに送信できず、
+   　LINEに手打ちで発送内容を送り、送料がわかってから後からデータ取り込みしています」
+   ひろみさん（2026-12-07）：「おっけー！」（決めごと3つもモックのとおり）
+   　① 送料がちがうときは「送料を伝票に合わせる」に最初から☑
+   　② 商品や数がちがうときは貼らない（受注Ａで直してから、もう一度）
+   　③ 候補は「同じ施設」で「まだ書類が貼られていない」RTの注文
+   どう動くか：
+   　・登録はしません。今ある「書類だけ」の道（GASの oosRtIkki の docsOnly）で、伝票PDFと納品書をV列に貼るだけ。
+   　　在庫もRTの残高も動きません。
+   　・貼れたら、その注文の備考に「RT伝票取込（あとから貼付） ／ 伝票番号 ◯」を足します。
+   　　→ 同じ伝票をもう一度読み込んでも、二重登録の見張り（rtIkkiNijuu・GAS）がこの注文を見つけます。
+   　・☑のときだけ、受注Ａの送料を伝票の送料（税込で持つ決まり）に合わせて保存します。
+   見張り：tests/test_rt_ato_haru.js
+   ══════════════════════════════════════════════════════════════════════ */
+var RT_ATO_KIJI = 'RT伝票取込（あとから貼付）';
+var _rtAtoYonda = null;     /* 発注書を読みに行った rtParsed（同じ伝票では1回だけ） */
+var _rtAtoErabi = '';       /* 選んでいる注文のID */
+var _rtAtoSoryoAwaseru = true;   /* ① 最初から☑ */
+var _rtAtoChu = false;
+/* 1行の本数（箱は箱入数をかける） */
+function rtAtoKazu_(l){
+  if(!l) return 0;
+  var bq = Number(l.boxQty) || 0;
+  if(!bq && l.productId && typeof findProduct === 'function'){ var pr = findProduct(l.productId); bq = pr ? (Number(pr.boxQty) || 1) : 1; }
+  if(!bq) bq = 1;
+  return (Number(l.bottles) || 0) + (Number(l.boxes) || 0) * bq;
+}
+/* 商品ごとの本数（商品IDの無い行は数えない） */
+function rtAtoShohin_(lines){
+  var m = {};
+  (lines || []).forEach(function(l){
+    if(!l || !l.productId) return;
+    var k = String(l.productId);
+    m[k] = (m[k] || 0) + rtAtoKazu_(l);
+  });
+  Object.keys(m).forEach(function(k){ if(!m[k]) delete m[k]; });
+  return m;
+}
+function rtAtoShohinOnaji_(a, b){
+  var ka = Object.keys(a).sort(), kb = Object.keys(b).sort();
+  if(ka.length !== kb.length || !ka.length) return false;
+  for(var i = 0; i < ka.length; i++){ if(ka[i] !== kb[i] || a[ka[i]] !== b[kb[i]]) return false; }
+  return true;
+}
+function rtAtoShohinMoji_(m){
+  return Object.keys(m).map(function(k){
+    var pr = (typeof findProduct === 'function') ? findProduct(k) : null;
+    return (pr ? pr.name : k) + ' ×' + m[k];
+  }).join('、') || '（なし）';
+}
+/* 施設名をくらべやすく（空白・全角半角のちがいを消す） */
+function rtAtoNamae_(s){
+  s = String(s || '');
+  try{ s = s.normalize('NFKC'); }catch(_e){}
+  return s.replace(/[\s　]/g, '').replace(/様$|御中$/, '');
+}
+/* 日付を「月/日」に（くらべる・見せる用） */
+function rtAtoHi_(s){
+  var m = String(s || '').match(/(\d{1,4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);
+  if(m) return Number(m[2]) + '/' + Number(m[3]);
+  var m2 = String(s || '').match(/(\d{1,2})[\/\-.月](\d{1,2})/);
+  return m2 ? (Number(m2[1]) + '/' + Number(m2[2])) : '';
+}
+/* 送料（税抜の数・まだは null・別途は 'betto'） */
+function rtAtoSoryoMae_(o){
+  var v = o ? o.shippingFee : null;
+  if(v === 'betto') return 'betto';
+  if(v === '' || v == null || isNaN(Number(v))) return null;
+  var rate = (typeof OOS_ZEI !== 'undefined' && OOS_ZEI.RATE_SERVICE != null) ? OOS_ZEI.RATE_SERVICE : 0.1;
+  return Math.round(Number(v) / (1 + rate));
+}
+function rtAtoSoryoAto_(){
+  var p = (typeof rtParsed !== 'undefined' && rtParsed) ? rtParsed : {};
+  return (p.shipFee === '' || p.shipFee == null) ? null : (parseInt(p.shipFee, 10) || 0);
+}
+function rtAtoSoryoMoji_(v, mae){
+  if(v === 'betto') return '別途';
+  if(v == null) return mae ? '0円（まだ）' : '（なし）';
+  return Number(v).toLocaleString() + '円';
+}
+/* ③ 候補：同じ施設・生きている・発注書に行がある・まだ発注伝票が貼られていない・RT伝票取込で作った注文ではない */
+function rtAtoKouho_(){
+  var p = (typeof rtParsed !== 'undefined' && rtParsed) ? rtParsed : null;
+  if(!p) return [];
+  var shisetsu = rtAtoNamae_(p.recipientName);
+  if(!shisetsu) return [];
+  if(p.slipNo && typeof rtIkkiNijuu === 'function' && rtIkkiNijuu(p.slipNo)) return [];   /* 同じ伝票がもう登録済み → 今までの「貼り直す」の道 */
+  var list = (typeof orders !== 'undefined' ? orders : []);
+  return list.filter(function(o){
+    if(!o || o.status === 'cancelled' || o.status === 'deleted') return false;
+    if(!o.yukaKey) return false;                                   /* 発注書にまだ行が無い */
+    if(/RT伝票取込/.test(String(o.note || ''))) return false;      /* 伝票から作った注文・もう貼った注文 */
+    if(o.extraDocUrl) return false;                                /* もう発注伝票がある */
+    if(typeof rtDocHareteru === 'function' && typeof RT_DOC_DENPYOU !== 'undefined' && rtDocHareteru(o, RT_DOC_DENPYOU)) return false;
+    var na = [o.companyName, o.recipientName, o.client].map(rtAtoNamae_).filter(Boolean);
+    return na.some(function(n){ return n.indexOf(shisetsu) >= 0 || shisetsu.indexOf(n) >= 0; });
+  });
+}
+/* 先に入れた注文と、いま読み込んだ伝票をくらべる */
+function rtAtoHikaku_(o){
+  var p = (typeof rtParsed !== 'undefined' && rtParsed) ? rtParsed : {};
+  var a = rtAtoShohin_(o.lines), b = rtAtoShohin_(p.lines);
+  var mae = rtAtoSoryoMae_(o), ato = rtAtoSoryoAto_();
+  var soryoChigau = (mae === 'betto') ? (ato != null) : ((mae == null ? 0 : mae) !== (ato == null ? 0 : ato));
+  /* 商品が選ばれていない行に数があれば「同じ」にしない（数えずに貼ってしまわないように） */
+  var erabareteNai = function(ls){ return (ls || []).some(function(l){ return l && !l.productId && rtAtoKazu_(l) > 0; }); };
+  return { shohinOnaji: rtAtoShohinOnaji_(a, b) && !erabareteNai(o.lines) && !erabareteNai(p.lines), shohinMae: rtAtoShohinMoji_(a), shohinAto: rtAtoShohinMoji_(b),
+           hiMae: rtAtoHi_(o.leadDate), hiAto: rtAtoHi_(p.deliveryDate),
+           soryoMae: mae, soryoAto: ato, soryoChigau: soryoChigau };
+}
+function rtAtoErabu(id){ _rtAtoErabi = String(id || ''); rtAtoEgaku_(); }
+function rtAtoSoryoChk(v){ _rtAtoSoryoAwaseru = !!v; }
+/* 枠を描く（候補が無いときは何も出さない） */
+function rtAtoEgaku_(){
+  var el = (typeof document !== 'undefined') ? document.getElementById('rt-ato-panel') : null;
+  if(!el) return;
+  var kouho = rtAtoKouho_();
+  if(!kouho.length){ el.innerHTML = ''; return; }
+  if(!kouho.some(function(o){ return String(o.id) === _rtAtoErabi; })) _rtAtoErabi = String(kouho[0].id);
+  var o = kouho.filter(function(x){ return String(x.id) === _rtAtoErabi; })[0];
+  var h = rtAtoHikaku_(o);
+  var ORE = 'background:#fff4e5;font-weight:700;color:#9a3412';
+  var html = '<div style="position:relative;background:#f3f8ec;border:2.5px solid #6b9a3a;border-radius:12px;padding:14px 14px 12px;margin-top:14px">'
+    + '<div style="font-size:15px;font-weight:800;color:#2f5a1c">📌 この伝票は、先に入れた注文に貼れます</div>'
+    + '<div style="font-size:12.5px;color:#4a5a24">同じ施設で、まだ書類が貼られていないRTの注文です。貼る注文を選んでください。</div>';
+  kouho.forEach(function(x){
+    var g = (typeof docGyou !== 'undefined' && docGyou && x.yukaKey) ? docGyou[String(x.yukaKey)] : null;
+    var hx = rtAtoHikaku_(x);
+    var tou = String(x.createdAt || x.date || '');
+    html += '<label style="display:block;background:#fff;border:1.5px solid #c9d9b4;border-radius:10px;padding:9px 12px;margin-top:8px;font-size:13.5px;cursor:pointer">'
+      + '<input type="radio" name="rt-ato-c" ' + (String(x.id) === _rtAtoErabi ? 'checked ' : '') + 'onchange="rtAtoErabu(\'' + esc(String(x.id)) + '\')" style="margin-right:8px">'
+      + '<b>' + esc(String(x.num || '')) + '</b>　' + esc(String(x.companyName || x.recipientName || x.client || '')) + (x.deptName ? ' ' + esc(String(x.deptName)) : '') + '<br>'
+      + '<small style="color:#6b6a63">' + (rtAtoHi_(tou) ? '登録 ' + rtAtoHi_(tou) + ' ／ ' : '') + 'お届け ' + (hx.hiMae || '（指定なし）') + ' ／ ' + esc(hx.shohinMae)
+      + (g && g['行'] ? ' ／ 発注書 ' + esc(String(g['行'])) + '行目' + (g['状態'] ? '（' + esc(String(g['状態'])) + '）' : '') : '') + '</small></label>';
+  });
+  html += '<table style="border-collapse:collapse;width:100%;font-size:13px;background:#fff;margin-top:10px">'
+    + '<tr><th style="border:1px solid #d5cfc3;padding:6px 9px;background:#f2f0e8;text-align:left"></th><th style="border:1px solid #d5cfc3;padding:6px 9px;background:#f2f0e8;text-align:left">先に入れた注文</th><th style="border:1px solid #d5cfc3;padding:6px 9px;background:#f2f0e8;text-align:left">いま読み込んだ伝票</th></tr>'
+    + '<tr><td style="border:1px solid #d5cfc3;padding:6px 9px">商品・数</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.shohinOnaji ? '' : ORE) + '">' + esc(h.shohinMae) + '</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.shohinOnaji ? '' : ORE) + '">' + esc(h.shohinAto) + '</td></tr>'
+    + '<tr><td style="border:1px solid #d5cfc3;padding:6px 9px">お届け日</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.hiMae === h.hiAto ? '' : ORE) + '">' + esc(h.hiMae || '（指定なし）') + '</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.hiMae === h.hiAto ? '' : ORE) + '">' + esc(h.hiAto || '（指定なし）') + '</td></tr>'
+    + '<tr><td style="border:1px solid #d5cfc3;padding:6px 9px">送料（税抜）</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.soryoChigau ? ORE : '') + '">' + esc(rtAtoSoryoMoji_(h.soryoMae, true)) + '</td><td style="border:1px solid #d5cfc3;padding:6px 9px;' + (h.soryoChigau ? ORE : '') + '">' + esc(rtAtoSoryoMoji_(h.soryoAto, false)) + '</td></tr>'
+    + '</table>'
+    + '<div style="font-size:12px;color:#4a5a24;margin-top:6px;line-height:1.7">ちがうところは<b style="color:#9a3412">オレンジ</b>で出ます。</div>';
+  if(h.soryoChigau){
+    html += '<label style="display:block;background:#fff8eb;border:1.5px solid #f2c27a;border-radius:10px;padding:9px 12px;margin-top:10px;font-size:13.5px;font-weight:700;color:#7c2d12">'
+      + '<input type="checkbox" id="rt-ato-soryo" ' + (_rtAtoSoryoAwaseru ? 'checked ' : '') + 'onchange="rtAtoSoryoChk(this.checked)"> 送料を伝票に合わせる（'
+      + esc(rtAtoSoryoMoji_(h.soryoMae, true).replace('（まだ）', '')) + ' → ' + esc(rtAtoSoryoMoji_(h.soryoAto, false)) + '）<br>'
+      + '<span style="font-weight:400;font-size:12px">受注Ａの売上と、作る納品書が、伝票と同じ金額になります</span></label>';
+  }
+  var oseru = h.shohinOnaji && !_rtAtoChu;
+  html += '<button id="rt-ato-btn" ' + (oseru ? '' : 'disabled ') + 'onclick="rtAtoHaru()" style="display:block;width:100%;background:' + (oseru ? '#2563eb' : '#d6d3cd') + ';border:none;border-radius:10px;color:' + (oseru ? '#fff' : '#8a8578') + ';font-weight:800;font-size:15.5px;padding:13px;margin-top:12px;cursor:' + (oseru ? 'pointer' : 'not-allowed') + '">'
+    + (_rtAtoChu ? '進めています…' : '📄 この注文に、書類2つを貼る（登録はしません）') + '</button>'
+    + '<div style="font-size:12px;color:#4a5a24;margin-top:6px;line-height:1.7">・発注伝票のPDFと、作った納品書を、発注書のその行（V列）に貼ります<br>'
+    + '・<b>新しい注文は作りません。在庫も、RTの残高も二重には動きません</b><br>'
+    + '・商品や数がちがうときは貼れません（そのときは受注Ａで注文を直してから、もう一度）</div>'
+    + '<div style="margin-top:14px;padding-top:10px;border-top:1px dashed #d8c99a;font-size:12.5px;color:#6b6a63">どれにも当てはまらない（新しい注文）ときは、今までどおり：</div>'
+    + '</div>';
+  el.innerHTML = html;
+}
+/* 発注書の様子（行番号・状態・V列）を、この伝票では1回だけ読みに行って描き直す */
+async function rtAtoYomu_(){
+  var p = (typeof rtParsed !== 'undefined' && rtParsed) ? rtParsed : null;
+  if(!p || _rtAtoYonda === p) return;
+  _rtAtoYonda = p;
+  _rtAtoSoryoAwaseru = true; _rtAtoErabi = '';
+  if(!rtAtoNamae_(p.recipientName)) return;
+  try{ if(typeof docVretsuYomu === 'function') await docVretsuYomu(true); }catch(_e){}
+  rtAtoEgaku_();
+}
+/* 貼った注文に印を付ける（何度呼んでも1回分だけ）：備考に伝票番号・☑なら送料を伝票に合わせる・受注Ａに保存 */
+function rtAtoShirushi_(o, ato){
+  if(!o || !ato) return;
+  var slip = String(ato.slip || '');
+  var nt = String(o.note || '');
+  var kawatta = false;
+  if(!/RT伝票取込/.test(nt) || (slip && nt.indexOf('伝票番号 ' + slip) < 0)){
+    o.note = nt + (nt.trim() ? ' ／ ' : '') + RT_ATO_KIJI + (slip ? ' ／ 伝票番号 ' + slip : '');
+    kawatta = true;
+  }
+  if(ato.awaseru){
+    var rate = (typeof OOS_ZEI !== 'undefined' && OOS_ZEI.RATE_SERVICE != null) ? OOS_ZEI.RATE_SERVICE : 0.1;
+    var atarashii = (ato.soryoAto == null) ? null : Math.round(ato.soryoAto * (1 + rate));
+    if(o.shippingFee !== atarashii){ o.shippingFee = atarashii; kawatta = true; }
+  }
+  if(kawatta && typeof syncOrdersToGAS === 'function') syncOrdersToGAS([o]);
+}
+/* ［📄 この注文に、書類2つを貼る（登録はしません）］ */
+async function rtAtoHaru(){
+  if(_rtAtoChu || (typeof rtIkkiChu !== 'undefined' && rtIkkiChu)) return;
+  if(typeof rtParsed === 'undefined' || !rtParsed) return;
+  var o = rtAtoKouho_().filter(function(x){ return String(x.id) === _rtAtoErabi; })[0];
+  if(!o){ rtIkkiSay('ng', '⚠️ 貼る注文が見つかりません。画面を開き直してください。'); return; }
+  var h = rtAtoHikaku_(o);
+  if(!h.shohinOnaji){ rtIkkiSay('ng', '⛔ <b>貼っていません。</b>商品や数がちがいます。受注Ａで注文を直してから、もう一度読み込んでください。'); return; }
+  var slip = String(rtParsed.slipNo || '');
+  var awaseru = h.soryoChigau && _rtAtoSoryoAwaseru;
+  _rtAtoChu = true; rtAtoEgaku_();
+  rtIkkiClear();
+  try{
+    rtIkkiIma('⏳ 書類のリンクを貼っています…' + RT_IKKI_MATTE);
+    var docs;
+    try{ docs = await rtIkkiShorui_(); }
+    catch(eP){ rtIkkiSay('ng', '⚠️ 納品書のPDFを作れませんでした：' + esc(String((eP && eP.message) || eP))); return; }
+    var nimotsu = { action:'rtIkki', payload:{ mode:'docsOnly', slipNo:slip,
+      order:{ id:o.id, num:o.num, note:o.note || '', yukaKey:o.yukaKey || '', extraDocUrl:o.extraDocUrl || '', extraDocName:o.extraDocName || '' },
+      docs:docs } };
+    var moji = JSON.stringify(nimotsu);
+    var ato = { slip:slip, awaseru:awaseru, soryoAto:h.soryoAto };
+    _rtIkkiNimotsu = { moji:moji, id:o.id, docsOnly:true, order:o, ato:ato };   /* ato：［同じ内容をもう一度送る］で届いたときも印を付けるため */
+    var res = await rtIkkiOkuru_(moji);
+    /* 届いた（ok）か、届いたか分からない（返事なし）ときは、この注文にこの伝票の印を付ける。
+       　→ 次にこの伝票を読み込むと「登録済み」の道（貼り直し）になり、新しく二重に登録されない。
+       　GASがはっきり断ったときだけは付けない（この枠からもう一度えらべるように） */
+    if(!res || res.status === 'ok') rtAtoShirushi_(o, ato);
+    rtIkkiKekkaDasu_(o, res, true);
+    if(res && res.status === 'ok' && awaseru) rtIkkiSay('ok', '✅ 送料を伝票に合わせました（' + esc(rtAtoSoryoMoji_(h.soryoAto, false)) + '・税抜）。');
+  } finally {
+    _rtAtoChu = false;
+    try{ rtAtoEgaku_(); }catch(_e){}
+  }
 }
 function applyRtToOrderForm(rtNokoru){
   /* ══════════════════════════════════════════════════════════════════
