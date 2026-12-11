@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>モック：輸入準備計算室 🅱 に「いま足りない数」を入れる（2026-12-11）</title>
+<style>
+body{font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;background:#fbf9f5;color:#2b2a26;margin:0;padding:18px}
+h1{font-size:18px;margin:0 0 6px;color:#0f5a4a}
+.note{font-size:12.5px;line-height:1.8;background:#fff;border:1px solid #e7e0d4;border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.new{background:#fdecef;border:2px dashed #d9677b;border-radius:6px;padding:1px 6px;font-weight:800;color:#a3243b}
+.wrap{overflow-x:auto;background:#fff;border:1px solid #e7e0d4;border-radius:10px;padding:10px}
+table{border-collapse:collapse;font-size:12.5px;min-width:1250px}
+th,td{border:1px solid #e5ded2;padding:5px 6px}
+th{background:#f4efe6;font-size:11.5px}
+input{width:56px;text-align:right;border-radius:4px;padding:3px;font-weight:700}
+.sample{font-size:11px;color:#8a6d3f;margin:8px 0 0}
+.mode{display:flex;gap:8px;margin:0 0 10px}
+.mode span{border-radius:8px;padding:7px 14px;font-weight:800;font-size:13px}
+</style></head><body>
+
+<h1>🧮 輸入準備計算室 ─ 🅱 輸入する本数から計算（モック）</h1>
+<div class="note">
+<b>ここが新しいところ：</b>ピンクの点線で囲んだ <span class="new">③ いま足りない数</span> の列を1つ足します。<br>
+販売できる数の式が <b>「最終本数 − 予約数」</b> から <b>「最終本数 − 予約数 − いま足りない数」</b> に変わります。<br>
+これで「輸入しても、いま足りていない分の穴埋めで消える本数」が引かれて、<b>本当に売れる本数</b>が出ます。<br>
+<span style="color:#7a5a00">※ 表の数字はためしの数字です。「いま足りない数」は 12/11 の在庫表（在庫 − 予約 − 取り置き）で足りなかった本数を入れてあります。① と ②、③ を書きかえると、その場で計算が変わります。</span>
+</div>
+
+<div class="mode">
+<span style="border:1.5px solid #d8cfc4;background:#fff;color:#57534e">🅰 目標から計算（在庫・予約・目標を入れる）</span>
+<span style="border:1.5px solid #0f5a4a;background:#0f5a4a;color:#fff">🅱 輸入する本数から計算</span>
+</div>
+
+<div class="wrap">
+<div style="font-size:12px;color:#57534e;margin:0 0 8px">🅱 の流れ：① <b>輸入する本数</b>を入れる → 箱数・予備はひとりでに出る → ② あとから<b>予約数</b>を入れる → ③ <b>いま足りない数</b>を入れる → <b>販売できる数</b>が出る</div>
+<table>
+<thead><tr>
+<th rowspan="2">商品名</th><th rowspan="2">品番</th><th rowspan="2">容量</th><th rowspan="2">容器</th><th rowspan="2">入数</th>
+<th rowspan="2" style="background:#fffbe6">① 輸入する本数<br>(入力)</th>
+<th colspan="2" style="background:#f6a83a;color:#3a2400">🚚 農園に発注＝輸入するのはここ ⬇️</th>
+<th rowspan="2" style="background:#fff3e0;color:#b45309">予備<br><span style="font-weight:600;font-size:10px">箱にぴったりでない分</span></th>
+<th rowspan="2" style="background:#fff0f0">② 予約数<br>(入力・あとから)</th>
+<th rowspan="2" style="background:#fdecef;color:#a3243b;outline:2px dashed #d9677b;outline-offset:-3px">③ いま足りない数<br>(入力)<br><span style="font-weight:600;font-size:10px">在庫表で足りない本数</span></th>
+<th rowspan="2" style="background:#eef7ef;color:#0f5a4a">販売できる数<br><span style="font-weight:600;font-size:10px">最終本数 − 予約数 − いま足りない数</span></th>
+<th rowspan="2" style="background:#fbe6c6;color:#7a2f00">農園に<br>発注しない</th></tr>
+<tr><th style="background:#fde3b3">⬇️最終<br>箱数</th><th style="background:#fde3b3">⬇️最終<br>本数</th></tr></thead>
+<tbody id="tb"></tbody>
+</table>
+</div>
+<p class="sample">※ 商品の並び・✏ 手で決める・🗑・名簿の印・「農園に発注しない」・合計の行は、いまの画面のままです（モックでは省略して見せています）。</p>
+
+<script>
+var R=[
+ ["オルガニック 100ml","ORG100","100ml","瓶",24,240,0,60],
+ ["オルガニック 250ml","ORG250","250ml","瓶",20,200,0,54],
+ ["オルガニック 500ml","ORG500","500ml","瓶",12,0,0,0],
+ ["オルガニック 2000ml","ORG2L","2000ml","缶",6,12,0,2],
+ ["メメジック 100ml","MEM100","100ml","瓶",24,240,0,55],
+ ["メメジック 250ml","MEM250","250ml","瓶",20,100,0,29],
+ ["メメジック 500ml","MEM500","500ml","瓶",12,0,0,0],
+ ["メメジック 5000ml","MEM5L","5000ml","缶",4,8,0,4],
+ ["シェフズブレンド 100ml","CHF100","100ml","瓶",24,0,0,0],
+ ["シェフズブレンド 250ml","CHF250","250ml","瓶",20,0,0,0],
+ ["シェフズブレンド 500ml","CHF500","500ml","瓶",12,0,0,0],
+ ["ザクロソース 100ml","ZAK100","100ml","瓶",24,0,0,0],
+ ["ザクロソース 250ml","ETC001","250ml","瓶",24,0,0,0]
+];
+function n(v){v=parseInt(v,10);return isNaN(v)?0:v;}
+function neg(x){return x<0?'<span style="color:#c00;font-weight:800">'+x+'</span>':x;}
+function draw(){
+ var h='',T=[0,0,0,0,0,0,0];
+ R.forEach(function(r,i){
+  var imp=r[5],box=r[4],fb=imp>0?Math.ceil(imp/box):0,fn=fb*box,yobi=fn-imp,res=r[6],short=r[7],sell=fn-res-short;
+  T[0]+=imp;T[1]+=fb;T[2]+=fn;T[3]+=yobi;T[4]+=res;T[5]+=short;T[6]+=sell;
+  h+='<tr><td style="font-weight:600;white-space:nowrap">'+r[0]+'</td><td style="text-align:center;color:#1f4e78;font-weight:700">'+r[1]+'</td><td style="text-align:center">'+r[2]+'</td><td style="text-align:center">'+r[3]+'</td><td style="text-align:center">'+box+'</td>'
+   +'<td style="text-align:center"><input value="'+imp+'" onchange="R['+i+'][5]=n(this.value);draw()" style="background:#fffbe6;border:1.5px solid #e0b84a"></td>'
+   +'<td style="text-align:center;background:#fde3b3;font-weight:800;font-size:15px;color:#7a2f00">'+fb+'箱</td>'
+   +'<td style="text-align:center;background:#fde3b3;font-weight:800;font-size:15px;color:#7a2f00">'+fn+'</td>'
+   +'<td style="text-align:center">'+(imp>0?(yobi===0?'<span style="color:#9a9a90">ぴったり</span>':'<b style="color:#b45309">'+yobi+'本</b>'):'<span style="color:#9a9a90">—</span>')+'</td>'
+   +'<td style="text-align:center"><input value="'+res+'" onchange="R['+i+'][6]=n(this.value);draw()" style="width:50px;background:#fff0f0;border:1px solid #e0b4b4;font-weight:400"></td>'
+   +'<td style="text-align:center;background:#fdf4f6"><input value="'+short+'" onchange="R['+i+'][7]=n(this.value);draw()" style="width:50px;background:#fdecef;border:1.5px solid #d9677b;color:#a3243b"></td>'
+   +'<td style="text-align:center;font-weight:800;font-size:14px;color:#0f5a4a;background:#eef7ef">'+neg(sell)+'</td>'
+   +'<td style="text-align:center"><input type="checkbox" style="width:18px;height:18px"></td></tr>';
+ });
+ h+='<tr style="border-top:2px solid #d8cfc4"><td colspan="5" style="text-align:right;font-weight:800">合計 →</td>'
+  +'<td style="text-align:right;font-weight:800;background:#fff7ec">'+T[0]+'</td>'
+  +'<td style="text-align:center;background:#fde3b3;font-weight:800;color:#7a2f00">'+T[1]+'箱</td>'
+  +'<td style="text-align:center;background:#fde3b3;font-weight:800;color:#7a2f00">'+T[2]+'</td>'
+  +'<td style="text-align:center;font-weight:800;color:#b45309">'+T[3]+'本</td>'
+  +'<td style="text-align:right;font-weight:800;background:#fff0f0">'+T[4]+'</td>'
+  +'<td style="text-align:right;font-weight:800;background:#fdecef;color:#a3243b">'+T[5]+'</td>'
+  +'<td style="text-align:center;font-weight:800;font-size:14px;color:#0f5a4a;background:#eef7ef">'+neg(T[6])+'</td><td></td></tr>';
+ document.getElementById('tb').innerHTML=h;
+}
+draw();
+</script>
+</body></html>

@@ -4222,11 +4222,12 @@ function prepCalc(){
       finalBox=(mB==null)?finalBox:mB;
       finalN=(mN==null)?(finalN||0):mN;
     }
-    var yobi=(finalN||0)-impN, sell=(finalN||0)-res;   /* 🅱 用：予備・販売できる数 */
+    var shortN=prepNum(p.short)||0;   /* ★2026-12-11 🅱 ③ いま足りない数（承認済みモック mock_輸入E_準備計算_足りない数_2026-12-11.html） */
+    var yobi=(finalN||0)-impN, sell=(finalN||0)-res-shortN;   /* 🅱 用：予備・販売できる数（2026-12-11 から いま足りない数 も引く） */
     return {p:p,setDerived:setDerived,remain:remain,want:want,box:box,up:up,upN:upN,upSur:upSur,
             down:down,downN:downN,downSh:downSh,finalBox:finalBox,finalN:finalN,realRemain:remain+finalN,
             mode:prepMode[p.id]||'up',manual:manual,noFarm:(p.noFarm===true),
-            impN:impN,yobi:yobi,sell:sell,res:res};
+            impN:impN,yobi:yobi,sell:sell,res:res,shortN:shortN};
   });
 }
 function prepFmtNeg(n){ return (n<0)?('<span style="color:#c00;font-weight:700">'+n+'</span>'):(''+n); }
@@ -4338,6 +4339,7 @@ function prepRenderModeRow(){
 }
 function prepSetImpN(id,val){ var p=prepFind(id); if(p){ p.impN=prepNum(val); } prepRender(); }   /* ① 輸入する本数（確認なし・次々入れられるように） */
 function prepSetResB(id,val){ var p=prepFind(id); if(p){ p.res=prepNum(val); } prepRender(); }     /* ② 予約数（🅱では確認なし） */
+function prepSetShortB(id,val){ var p=prepFind(id); if(p){ p.short=prepNum(val); } prepRender(); }   /* ★2026-12-11 ③ いま足りない数（🅱・確認なし） */
 function prepYobiHtml(r){
   if(!(r.impN>0) || !(r.box>0)) return '<span style="color:#9a9a90;font-weight:600">—</span>';
   if(r.yobi===0) return '<span style="color:#9a9a90;font-weight:600">ぴったり</span>';
@@ -4348,15 +4350,16 @@ function prepYobiHtml(r){
 }
 function prepBottlesTableHtml(rows){
   var IN='background:#fffbe6;', IMP='background:#fde3b3;font-weight:800;';
-  var h='<div style="font-size:12px;color:#57534e;margin:0 0 8px">🅱 の流れ：① <b>輸入する本数</b>を入れる → 箱数・予備はひとりでに出る → ② あとから<b>予約数</b>を入れる → <b>販売できる数</b>が出る</div>';
-  h+='<table style="min-width:1100px">';
+  var h='<div style="font-size:12px;color:#57534e;margin:0 0 8px">🅱 の流れ：① <b>輸入する本数</b>を入れる → 箱数・予備はひとりでに出る → ② あとから<b>予約数</b>を入れる → ③ <b>いま足りない数</b>を入れる → <b>販売できる数</b>が出る</div>';
+  h+='<table style="min-width:1250px">';
   h+='<thead><tr>'
     +'<th rowspan="2">商品名</th><th rowspan="2">品番</th><th rowspan="2">容量</th><th rowspan="2">容器</th><th rowspan="2">入数</th>'
     +'<th rowspan="2" style="background:#fffbe6">① 輸入する本数<br>(入力)</th>'
     +'<th colspan="2" style="background:#f6a83a;color:#3a2400">🚚 農園に発注＝輸入するのはここ ⬇️</th>'
     +'<th rowspan="2" style="background:#fff3e0;color:#b45309">予備<br><span style="font-weight:600;font-size:10px">箱にぴったりでない分</span></th>'
     +'<th rowspan="2" style="background:#fff0f0">② 予約数<br>(入力・あとから)</th>'
-    +'<th rowspan="2" style="background:#eef7ef;color:#0f5a4a">販売できる数<br><span style="font-weight:600;font-size:10px">最終本数 − 予約数</span></th>'
+    +'<th rowspan="2" style="background:#fdecef;color:#a3243b">③ いま足りない数<br>(入力)<br><span style="font-weight:600;font-size:10px">在庫表で足りない本数</span></th>'
+    +'<th rowspan="2" style="background:#eef7ef;color:#0f5a4a">販売できる数<br><span style="font-weight:600;font-size:10px">最終本数 − 予約数 − いま足りない数</span></th>'
     +'<th rowspan="2" style="background:#fbe6c6;color:#7a2f00">農園に<br>発注しない</th></tr>';
   h+='<tr><th style="'+IMP+'">⬇️最終<br>箱数</th><th style="'+IMP+'">⬇️最終<br>本数</th></tr></thead><tbody>';
   rows.forEach(function(r){
@@ -4384,6 +4387,7 @@ function prepBottlesTableHtml(rows){
       +'<td style="text-align:center;'+NF+'font-size:15px;color:'+(r.noFarm?'#b8b1a4':'#7a2f00')+'">'+r.finalN+nfTag+'</td>'
       +'<td style="text-align:center">'+prepYobiHtml(r)+'</td>'
       +'<td style="text-align:center"><input type="text" value="'+(p.res==null?'':p.res)+'" onchange="prepSetResB(\''+p.id+'\',this.value)" style="width:50px;text-align:right;background:#fff0f0;border:1px solid #e0b4b4;border-radius:4px;padding:3px"></td>'
+      +'<td style="text-align:center;background:#fdf4f6"><input type="text" value="'+(p.short==null?'':p.short)+'" onchange="prepSetShortB(\''+p.id+'\',this.value)" style="width:50px;text-align:right;background:#fdecef;border:1.5px solid #d9677b;border-radius:4px;padding:3px;color:#a3243b;font-weight:700"></td>'
       +'<td style="text-align:center;font-weight:800;font-size:14px;color:#0f5a4a;background:#eef7ef">'+prepFmtNeg(r.sell)+'</td>'
       +'<td style="text-align:center;'+(r.noFarm?'background:#faf7f1;':'')+'"><label style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer" title="チェックすると農園への発注・合計から外します（数字は残ります）"><input type="checkbox" '+(r.noFarm?'checked':'')+' onchange="prepSetNoFarm(\''+p.id+'\',this.checked)" style="width:18px;height:18px;cursor:pointer"></label></td>'
       +'</tr>';
@@ -4393,6 +4397,7 @@ function prepBottlesTableHtml(rows){
   var totBox=rows.reduce(function(a,r){return a+((!r.noFarm && r.finalBox!=null && !isNaN(r.finalBox))?r.finalBox:0);},0);
   var totYobi=rows.reduce(function(a,r){return a+(r.noFarm?0:r.yobi);},0);
   var totRes=rows.reduce(function(a,r){return a+(r.res||0);},0);
+  var totShort=rows.reduce(function(a,r){return a+(r.shortN||0);},0);   /* ★2026-12-11 */
   var totSell=rows.reduce(function(a,r){return a+(r.sell||0);},0);
   h+='<tr style="border-top:2px solid #d8cfc4">'
     +'<td colspan="5" style="text-align:right;font-weight:800">合計 →</td>'
@@ -4401,6 +4406,7 @@ function prepBottlesTableHtml(rows){
     +'<td style="text-align:center;'+IMP+'font-size:15px;color:#7a2f00">'+totN+'</td>'
     +'<td style="text-align:center;font-weight:800;color:#b45309">'+totYobi+'本</td>'
     +'<td style="text-align:right;font-weight:800;font-size:14px;color:#2b2a26;background:#fff0f0">'+totRes+'</td>'
+    +'<td style="text-align:right;font-weight:800;font-size:14px;color:#a3243b;background:#fdecef">'+totShort+'</td>'
     +'<td style="text-align:center;font-weight:800;font-size:14px;color:#0f5a4a;background:#eef7ef">'+prepFmtNeg(totSell)+'</td>'
     +'<td></td></tr>';
   h+='</tbody></table>';
@@ -4412,7 +4418,7 @@ var PREP_LS_KEY='oos_prep_state_v1';
 var prepGasReady=false, prepGasTimer=null, prepGasBusy=false;
 function prepBuildState(){
   var st={v:1,mode:prepMode,history:prepHistory,folderUrl:prepFolderUrl,tableMemo:prepTableMemo,orderNotes:prepOrderNotes,labelLinks:prepLabelLinks,added:prepAdded,removed:prepRemoved,copack:prepCopack,howMode:prepHowMode,p:{}};
-  PREP_PRODUCTS.forEach(function(p){ st.p[p.id]={s:p.stock,r:p.res,t:p.target,b:p.box,name:p.name,sku:p.sku,vol:p.vol,cont:p.cont,exp:p.exp,lblLang:p.lblLang,lblPrint:p.lblPrint,lblUrl:p.lblUrl,lblColor:p.lblColor,notes:p.notes,enName:p.enName,manual:p.manual,manualBoxes:p.manualBoxes,manualN:p.manualN,noFarm:p.noFarm,impN:p.impN}; });
+  PREP_PRODUCTS.forEach(function(p){ st.p[p.id]={s:p.stock,r:p.res,t:p.target,b:p.box,name:p.name,sku:p.sku,vol:p.vol,cont:p.cont,exp:p.exp,lblLang:p.lblLang,lblPrint:p.lblPrint,lblUrl:p.lblUrl,lblColor:p.lblColor,notes:p.notes,enName:p.enName,manual:p.manual,manualBoxes:p.manualBoxes,manualN:p.manualN,noFarm:p.noFarm,impN:p.impN,short:p.short}; });
   try{ if(typeof ltcBuildState==='function') st.ltc=ltcBuildState(); }catch(eLtc){}   /* ★2026-12-01 レ・トレ・コロンネの表も同じ保存に相乗り（ノヴァヴェラの項目は1つも変えていない） */
   try{ if(typeof mzBuildState==='function') st.mz=mzBuildState(); }catch(eMz){}   /* ★2026-12-04 モッジカートの表も同じ保存に相乗り（ほかの農園の項目は1つも変えていない） */
   return st;
@@ -4450,6 +4456,7 @@ function prepApplyState(st){
     if('manual' in s)p.manual=s.manual; if('manualBoxes' in s)p.manualBoxes=s.manualBoxes; if('manualN' in s)p.manualN=s.manualN;
     if('noFarm' in s)p.noFarm=s.noFarm;
     if('impN' in s)p.impN=s.impN;   /* ★2026-11-04 ① 輸入する本数 */
+    if('short' in s)p.short=s.short;   /* ★2026-12-11 ③ いま足りない数 */
   }); }
   /* ★2026-08-18 ひろみさん確定「750mlは常に缶です」。
      保存済みの古い「瓶」だけを「缶」に直す（手で入れた他の言葉には触らない）。
