@@ -56,6 +56,7 @@ function sunaba(opt){
   };
   const panel = el('rt-ato-panel'), log = el('rt-ikki-log');
   const nimotsu = [], sync = [], ashiato = [];
+  const shirase = [];   /* ★2026-12-14 倉庫への「書類が入りました」（別の窓口 oosShoruiHaittaLine）。貼る荷物（nimotsu）とは分けて数えます */
   const henji = (opt.henji || []).slice();
   const chuumon = opt.chuumon || [chuumon1()];
   const ctx = vm.createContext({
@@ -81,7 +82,9 @@ function sunaba(opt){
     rtDocBaseName: '',
     rtSlipPdfB64: 'DENPYOU-B64',
     fetch: async function(url, init){
-      nimotsu.push(JSON.parse(init.body));
+      const _b = JSON.parse(init.body);
+      if (_b.action === 'oosShoruiHaittaLine') { shirase.push(_b); const _sh = opt.shiraseHenji || { status: 'ok', to: 'OOS出荷依頼グループ（倉庫）' }; return { json: async function(){ return _sh; } }; }
+      nimotsu.push(_b);
       if (opt.matsu) await new Promise(function(r){ setTimeout(r, 5); });
       const r = henji.length ? henji.shift() : { status: 'ok', hareta: true, vretsu: [], order: { yukaKey: 'K-68', extraDocUrl: 'https://drive.test/d' } };
       if (r === 'NET') throw new Error('Failed to fetch');
@@ -91,18 +94,21 @@ function sunaba(opt){
   ctx.window = ctx; ctx.globalThis = ctx;
   vm.runInContext(fs.readFileSync(path.join(LIVE, 'oos-zei.js'), 'utf8'), ctx);
   ['RT_DOC_NOUHIN', 'RT_DOC_DENPYOU', '_rtIkkiNimotsu', 'RT_IKKI_MATTE',
-   'RT_ATO_KIJI', '_rtAtoYonda', '_rtAtoErabi', '_rtAtoSoryoAwaseru', '_rtAtoChu']
+   'RT_ATO_KIJI', '_rtAtoYonda', '_rtAtoErabi', '_rtAtoSoryoAwaseru', '_rtAtoChu',
+   '_rtAtoShirase', 'RT_ATO_SHIRASE_SAKI']   /* ★2026-12-14 書類が入りましたのお知らせ */
     .forEach(function(n){ vm.runInContext(H.cutVar(SRC, n), ctx); });
   ['rtDocHareteru', 'rtIkkiLog','rtIkkiWaku','rtIkkiEgaku','rtIkkiClear','rtIkkiSay','rtIkkiIma','rtIkkiNijuu',
    'rtIkkiOkuru_','rtIkkiShorui_','rtIkkiOkuriNaoshiBtn_','rtIkkiKekkaDasu_','rtIkkiOkuriNaoshi',
    'rtAtoKazu_','rtAtoShohin_','rtAtoShohinOnaji_','rtAtoShohinMoji_','rtAtoNamae_','rtAtoHi_','rtAtoSoryoMae_',
    'rtAtoSoryoAto_','rtAtoSoryoMoji_','rtAtoKouho_','rtAtoHikaku_','rtAtoErabu','rtAtoSoryoChk','rtAtoEgaku_',
-   'rtAtoYomu_','rtAtoShirushi_','rtAtoHaru']
+   'rtAtoYomu_','rtAtoShirushi_','rtAtoHaru',
+   /* ★2026-12-14 書類が入りましたのお知らせ（承認済みモック）の部品も本物を入れます */
+   'rtAtoGyou_','rtAtoAoKa_','rtAtoAtena_','rtAtoShiraseBun_','rtAtoShiraseJunbi_','rtAtoShiraseChk','rtAtoShiraseOkuru_','rtAtoShiraseKekka_']
     .forEach(function(n){ vm.runInContext(H.cut(SRC, n), ctx); });
   try{ vm.runInContext(H.cut(SRC, 'rtDocNameIma_'), ctx); }catch(_e){}
   vm.runInContext('var rtIkkiChu = false; var _rtIkkiKekka = ""; var _rtIkkiIma = "";', ctx);
   const R = function(code){ return vm.runInContext(code, ctx); };
-  return { ctx, R, panel, log, nimotsu, sync, ashiato, chuumon,
+  return { ctx, R, panel, log, nimotsu, sync, ashiato, chuumon, shirase,
            kouho: function(){ return R('rtAtoKouho_()').map(function(o){ return o.id; }); },
            hikaku: function(id){ return R('rtAtoHikaku_(orders.filter(function(x){return x.id===' + JSON.stringify(id) + '})[0])'); },
            egaku: function(){ R('rtAtoEgaku_()'); return panel.innerHTML; },
@@ -255,7 +261,9 @@ function sunaba(opt){
     ok('四⑩発注伝票のリンクが注文に入る', o.extraDocUrl === 'https://drive.test/d');
     ok('四⑪同じ伝票をもう一度読み込むと「登録済み」になる（二重登録しない）', !!s.R("rtIkkiNijuu('380912')"));
     ok('四⑫貼ったあとは、枠から消える', s.panel.innerHTML === '');
-    ok('四⑬「貼れました」と出る', s.logText().indexOf('2つとも貼れました') >= 0);
+    /* ★2026-12-14 承認済みモック mock_RT取込_書類が入りましたのお知らせ：この注文は🔵（68行目）なので、結果はモックの文言で出ます。
+       　🔴の注文では今までの「今度は2つとも貼れました」のまま（tests/test_rt_shorui_shirase.js で見ています） */
+    ok('四⑬「貼れました」と出る（🔵の注文：承認済みモック 2026-12-14 の文言）', s.logText().indexOf('✅ 書類2つを貼りました（発注書を読み直して確かめました）。') >= 0);
     ok('四⑭「送料を伝票に合わせました」と出る', s.logText().indexOf('送料を伝票に合わせました（3,600円・税抜）') >= 0);
   }
   {

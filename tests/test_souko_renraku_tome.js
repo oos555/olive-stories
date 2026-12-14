@@ -185,7 +185,12 @@ ok('⑪通知済みの文言はひろみさん指定のまま', GAS.indexOf("var
   /* 倉庫のLINEグループへ【直接】送っている場所は、止め木の入口と、この一文の係の2か所だけ */
   const direct = (GAS.match(/sendLineGroupMessage\([^)]*LINE_GROUP_ID\)/g) || []).length;
   /* 3か所＝止め木の入口（oosLineToWarehouse_）・一文のまとめ送り・送り先の確認テスト（2026-08-17・人が実行したときだけ） */
-  ok('⑪倉庫のLINEへ直接送る場所は3か所だけ（止め木の入口・一文のまとめ送り・送り先の確認テスト）', direct === 3, '（いま ' + direct + ' か所）');
+  /* ★2026-12-14 ひろみさん承認（mocks/mock_RT取込_書類が入りましたのお知らせ_2026-12-14.html）：
+     　受注Ａ［📄 書類2つを貼る］のあと、人が☑を見て押したときだけの「書類が入りました」（oosShoruiHaittaLine）を【4か所目】にした。
+     　差し込み（scripts/gas_naoshi_2026-12-14.js）を入れる前は3か所、入れたあとは4か所。これ以上増えたら、新しい抜け道。 */
+  const _shoruiAri = /\bfunction oosShoruiHaittaLine\(/.test(GAS);
+  ok('⑪倉庫のLINEへ直接送る場所は3か所だけ（止め木の入口・一文のまとめ送り・送り先の確認テスト）＋2026-12-14 書類が入りました（oosShoruiHaittaLine）',
+     direct === (_shoruiAri ? 4 : 3), '（いま ' + direct + ' か所）');
   const ms = bodyOf(GAS, 'oosSoukoMatomeSend');
   /* ★2026-09-24 ひろみさん「件数はいらない」 */
   /* ★2026-09-28 ひろみさん承認（モック いま発送する分タブ Q3）：一文にタブの名前とリンクだけ足す。件数・行番号・商品は今も書かない */
