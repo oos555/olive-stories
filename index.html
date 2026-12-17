@@ -322,6 +322,10 @@ body.oos-machi .order-line select[data-role=machiKind][data-machi=reserve]{backg
 /* ★2026-12-02 賞味期限をえらぶ（承認済みモック mocks/mock_受注A_賞味期限をえらぶ_2026-12-02.html）。えらんだときだけ緑 */
 .order-line select[data-role=expiry]{font-weight:700}
 .order-line select[data-role=expiry].picked{background:#e7f0da;color:#33421f;border-color:#a8bd7c}
+/* ★2026-12-17 賞味期限：セットも選べる・自分で入力できる（承認済みモック mocks/mock_受注A_賞味期限_セットと手入力_2026-12-17.html） */
+.order-line .ol-exp{display:flex;flex-direction:column;gap:4px;min-width:0}
+.order-line .ol-exp input[data-role=expiryOwn].picked{background:#e7f0da;color:#33421f;border-color:#a8bd7c;font-weight:700}
+.order-line .ol-exp .ol-exp-note{font-size:10.5px;color:#6b6a63;line-height:1.4}
 /* ★2026-09-25 発送不要（請求書のみ）：届け先カードの「発送だけに使う欄」を隠します（承認モック第3版）。
    　倉庫ピッキング手数料・送料は【いつもどおり人が選ぶ】ので隠しません（ひろみさん 2026-09-25）。 */
 body.oos-noship .recipient-card .hs-only{display:none!important}
@@ -363,6 +367,7 @@ body.oos-noship .recipient-card .hs-only{display:none!important}
   .order-line input[data-role=boxes]{grid-area:boxes}
   .order-line select[data-role=condition]{grid-area:state}
   .order-line select[data-role=expiry]{grid-area:exp}
+  .order-line .ol-exp{grid-area:exp}   /* ★2026-12-17 賞味期限は入れもの（.ol-exp）ごと置きます */
   .order-line [data-role=hakoIri]{grid-area:hakoiri}
   .order-line [data-role=goukei]{grid-area:goukei}
   .order-line button{grid-area:del;width:100%;padding:8px}
@@ -498,7 +503,7 @@ body{background:#fff}
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-14-01">
+<meta name="oos-version" content="2026-12-17-01">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -4504,13 +4509,34 @@ function refreshLineCondition(row){
    ══════════════════════════════════════════════════════════════════════ */
 function expiryChoicesForPid(pid){
   if(pid==null || pid==='' || typeof lots==='undefined' || !lots) return [];
+  /* ★2026-12-17 承認済みモック mock_受注A_賞味期限_セットと手入力：
+     　セット商品（Your Story など）はセット自身にロットが無いので、【中に入っているオイル】のロットの賞味期限から選べるようにします。
+     　単品の選び方は今までと同じです。在庫の数は動かしません。見張り：tests/test_shoumi_set_jibun.js */
+  var pids = [pid];
+  var sp = (typeof findProduct==='function') ? findProduct(pid) : null;
+  if(sp && sp.isSet && sp.components && sp.components.length && typeof findProductBySku==='function'){
+    sp.components.forEach(function(c){ var cp = findProductBySku(c && c.sku); if(cp && cp.id!=null) pids.push(cp.id); });
+  }
   var seen = {}, out = [];
-  lots.filter(function(x){ return x && x.pid == pid && x.status !== 'incoming'; })
+  lots.filter(function(x){ return x && pids.some(function(q){ return x.pid == q; }) && x.status !== 'incoming'; })
       .map(function(x){ return String(x.expiry||'').trim(); })
       .filter(function(e){ return e; })
       .sort(function(a,b){ return a.localeCompare(b); })
       .forEach(function(e){ if(!seen[e]){ seen[e]=1; out.push(e); } });
   return out;
+}
+/* ★2026-12-17 セットの「中身：…」（賞味期限の欄の下に小さく出す）。在庫のあるオイルだけを名前で並べます */
+function expirySetNoteForPid(pid){
+  var sp = (typeof findProduct==='function' && pid!=null && pid!=='') ? findProduct(pid) : null;
+  if(!sp || !sp.isSet || !sp.components || !sp.components.length || typeof findProductBySku!=='function') return '';
+  var names = [];
+  sp.components.forEach(function(c){
+    var cp = findProductBySku(c && c.sku);
+    if(!cp) return;
+    var hasLot = (typeof lots!=='undefined' && lots) ? lots.some(function(x){ return x && x.pid == cp.id; }) : false;
+    if(hasLot && names.indexOf(cp.name) < 0) names.push(cp.name);
+  });
+  return names.length ? ('中身：' + names.join('・')) : '';
 }
 function refreshLineExpiry(row, want){
   if(!row) return;
@@ -4518,12 +4544,70 @@ function refreshLineExpiry(row, want){
   var ps = row.querySelector('[data-role=product]');
   if(!es || !ps) return;
   var cur = (want != null) ? String(want) : (es.value || '');
+  if(cur === '__own__') cur = '';
   var list = expiryChoicesForPid(ps.value);
   if(cur && list.indexOf(cur) < 0) list.push(cur);   /* 前に選んだ日付は消さない */
   es.innerHTML = '<option value="">自動（いつもどおり）</option>'
-    + list.map(function(e){ return '<option value="'+esc(e)+'">'+esc(e)+'</option>'; }).join('');
+    + list.map(function(e){ return '<option value="'+esc(e)+'">'+esc(e)+'</option>'; }).join('')
+    + '<option value="__own__">✏️ 自分で入力する</option>';   /* ★2026-12-17 自分で書ける */
   es.value = cur;
   es.classList.toggle('picked', !!cur);
+  /* ★2026-12-17 入力欄はしまう（自分で書いた日付は、上の選択肢のひとつとして残っています）／セットは中身を出す */
+  var own = row.querySelector('[data-role=expiryOwn]');
+  if(own){ own.style.display = 'none'; own.value = ''; own.classList.remove('picked'); }
+  var note = row.querySelector('[data-role=expirySetNote]');
+  if(note){ var t = expirySetNoteForPid(ps.value); note.textContent = t; note.style.display = t ? '' : 'none'; }
+}
+/* ══════════════════════════════════════════════════════════════════════
+   ✏️ 賞味期限を自分で入力する　★2026-12-17 ひろみさん承認（ゆかちゃん依頼）
+   承認済みモック：mocks/mock_受注A_賞味期限_セットと手入力_2026-12-17.html
+   ・「✏️ 自分で入力する」を選ぶと、下に入力欄が出る
+   ・書いた日付は、選択肢のひとつとして足して選んだ状態にする（＝保存は今までどおり select の値）
+   ・何も書かないまま保存しても、印（__own__）は保存しない（＝自動のまま）
+   ・在庫の数は動かさない
+   ★消さないでください。見張り：tests/test_shoumi_set_jibun.js
+   ══════════════════════════════════════════════════════════════════════ */
+function expirySelKawatta(sel){
+  if(!sel) return;
+  var wrap = sel.parentNode;
+  var own = wrap ? wrap.querySelector('[data-role=expiryOwn]') : null;
+  if(sel.value === '__own__'){
+    if(own){ own.style.display = ''; try{ own.focus(); }catch(e){} }
+    var t = own ? String(own.value||'').trim() : '';
+    sel.classList.toggle('picked', !!t);
+    if(t) expiryOwnKaita(own);
+    return;
+  }
+  if(own){ own.style.display = 'none'; }
+  sel.classList.toggle('picked', !!sel.value);
+}
+function expiryOwnKaita(inp){
+  if(!inp) return;
+  var wrap = inp.parentNode;
+  var sel = wrap ? wrap.querySelector('[data-role=expiry]') : null;
+  if(!sel) return;
+  var t = String(inp.value||'').trim();
+  var mine = sel.querySelector('option[data-own]');
+  if(t){
+    var same = null;
+    Array.prototype.forEach.call(sel.options, function(o){ if(o.value === t && !o.hasAttribute('data-own')) same = o; });
+    if(same){ if(mine) mine.parentNode.removeChild(mine); sel.value = t; }
+    else{
+      if(!mine){
+        mine = document.createElement('option');
+        mine.setAttribute('data-own','1');
+        var ownOpt = sel.querySelector('option[value="__own__"]');
+        sel.insertBefore(mine, ownOpt);
+      }
+      mine.value = t; mine.textContent = t;
+      sel.value = t;
+    }
+  } else {
+    if(mine) mine.parentNode.removeChild(mine);
+    sel.value = '__own__';
+  }
+  sel.classList.toggle('picked', !!t);
+  inp.classList.toggle('picked', !!t);
 }
 function addRecipientLine(cardId){
   const id = 'rline'+(++recipientLineCounter);
@@ -4549,7 +4633,10 @@ function addRecipientLine(cardId){
     '<div class="ol-goukei" data-role="goukei">―</div>'+
     '<select data-role="condition" data-cond="normal" onchange="this.setAttribute(\'data-cond\',this.value);updateCardGiftSummary(\''+cardId+'\')"></select>'+
     /* ★2026-12-02 賞味期限をえらぶ。空＝「自動（いつもどおり）」。在庫の数は動かさない（発注書に書く日付だけ） */
-    '<select data-role="expiry" onchange="this.classList.toggle(\'picked\',!!this.value)"><option value="">自動（いつもどおり）</option></select>'+
+    /* ★2026-12-17 承認済みモック mock_受注A_賞味期限_セットと手入力：「✏️ 自分で入力する」を選ぶと下に入力欄が出ます。セットは中身の説明を小さく出します */
+    '<div class="ol-exp"><select data-role="expiry" onchange="expirySelKawatta(this)"><option value="">自動（いつもどおり）</option></select>'+
+      '<input type="text" data-role="expiryOwn" placeholder="例：2028.11.11" style="display:none" oninput="expiryOwnKaita(this)">'+
+      '<div class="ol-exp-note" data-role="expirySetNote" style="display:none"></div></div>'+
     /* ★2026-09-13 ≪取置分≫≪予約分≫（取り置き・予約のときだけ見えます）。
        　既定は【取置分】。いま在庫があるものを押さえる、がふつうだからです。
        ★この行の kind が、在庫を押さえるかどうかを決めます（親＝oos-zaiko.js の holdLineKa）。 */
@@ -4636,7 +4723,7 @@ function getRecipientLines(cardId){
       /* ★2026-09-24 多少傷アリOK（kizu）は、在庫では正規。目印 kizuOk だけ付けます */
       condition: (_cv === 'kizu') ? 'normal' : (String(_cv).split('|')[0] || 'normal'),
       kizuOk: (_cv === 'kizu'),
-      expiry: String(((row.querySelector('[data-role=expiry]')||{}).value) || ''),   /* ★2026-12-02 えらんだ賞味期限（空＝自動） */
+      expiry: String(((row.querySelector('[data-role=expiry]')||{}).value) || '').replace(/^__own__$/,''),   /* ★2026-12-02 えらんだ賞味期限（空＝自動） */
       defectLevel:   (String(_cv).indexOf('defect|')===0 ? String(_cv).split('|')[1] : ''),
       defectLotKind: (String(_cv).indexOf('defect|')===0 ? String(_cv).split('|')[2] : ''),
       memo: row.querySelector('[data-role=memo]').value,
@@ -13448,12 +13535,19 @@ function rtLineExpiryHint_(ln){
 function rtLineExpiryHtml(ln, i){
   ln = ln || {};
   var cur = String(ln.expiry || '').trim();
+  var ownMode = !!ln.expiryOwnMode;   /* ★2026-12-17「✏️ 自分で入力する」を選んでいるとき */
   var list = (typeof expiryChoicesForPid === 'function') ? expiryChoicesForPid(ln.productId) : [];
-  if(cur && list.indexOf(cur) < 0) list.push(cur);   /* 前に選んだ日付は消さない（受注登録と同じ） */
-  var opts = '<option value=""' + (cur ? '' : ' selected') + '>自動（いつもどおり）</option>'
-    + list.map(function(e){ return '<option value="' + esc(e) + '"' + (e === cur ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('');
+  if(cur && !ownMode && list.indexOf(cur) < 0) list.push(cur);   /* 前に選んだ日付は消さない（受注登録と同じ） */
+  var opts = '<option value=""' + (cur || ownMode ? '' : ' selected') + '>自動（いつもどおり）</option>'
+    + list.map(function(e){ return '<option value="' + esc(e) + '"' + (e === cur && !ownMode ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('')
+    + '<option value="__own__"' + (ownMode ? ' selected' : '') + '>✏️ 自分で入力する</option>';
+  /* ★2026-12-17 承認済みモック mock_受注A_賞味期限_セットと手入力：自分で入力する欄／セットは中身を小さく出す */
+  var ownInp = '<input type="text" data-role="rt-expiry-own" value="' + esc(ownMode ? cur : '') + '" placeholder="例：2028.11.11" oninput="rtLineExpiryOwnKaita(' + i + ',this)" style="' + rtLineExpiryStyle_(!!(ownMode && cur)) + ';margin-top:4px' + (ownMode ? '' : ';display:none') + '">';
+  var note = (typeof expirySetNoteForPid === 'function') ? expirySetNoteForPid(ln.productId) : '';
   return '<div><div style="color:#2f5a1c;font-size:11px;font-weight:700">賞味期限</div>'
     + '<select data-role="rt-expiry" onchange="rtLineExpiryChanged(' + i + ',this)" style="' + rtLineExpiryStyle_(!!cur) + '">' + opts + '</select>'
+    + ownInp
+    + (note ? '<div style="font-size:10.5px;color:#6b6a63;margin-top:3px;line-height:1.4">' + esc(note) + '</div>' : '')
     + '<div id="rt-line-exp-hint-' + i + '" style="font-size:10.5px;color:#6b6a63;margin-top:2px">' + esc(rtLineExpiryHint_(ln)) + '</div></div>';
 }
 function rtLineExpiryStyle_(picked){
@@ -13463,8 +13557,32 @@ function rtLineExpiryStyle_(picked){
 function rtLineExpiryChanged(i, sel){
   if(typeof rtParsed === 'undefined' || !rtParsed || !rtParsed.lines || !rtParsed.lines[i]) return;
   var v = String((sel && sel.value) || '');
-  rtParsed.lines[i].expiry = v;
-  if(sel && sel.style) sel.style.cssText = rtLineExpiryStyle_(!!v);
+  /* ★2026-12-17「✏️ 自分で入力する」：入力欄を出す。書くまでは自動のまま（印 __own__ は日付として持たない） */
+  var own = (sel && sel.parentNode) ? sel.parentNode.querySelector('[data-role=rt-expiry-own]') : null;
+  if(v === '__own__'){
+    rtParsed.lines[i].expiryOwnMode = true;
+    var t = own ? String(own.value || '').trim() : '';
+    rtParsed.lines[i].expiry = t;
+    if(own){ own.style.display = ''; try{ own.focus(); }catch(e){} }
+    if(sel && sel.style) sel.style.cssText = rtLineExpiryStyle_(!!t);
+  } else {
+    rtParsed.lines[i].expiryOwnMode = false;
+    rtParsed.lines[i].expiry = v;
+    if(own) own.style.display = 'none';
+    if(sel && sel.style) sel.style.cssText = rtLineExpiryStyle_(!!v);
+  }
+  var h = (typeof document !== 'undefined') ? document.getElementById('rt-line-exp-hint-' + i) : null;
+  if(h) h.textContent = rtLineExpiryHint_(rtParsed.lines[i]);
+}
+/* ★2026-12-17 RT伝票取込：自分で書いた賞味期限。打っている欄は作り直さない（renderRtPreview を呼ばない） */
+function rtLineExpiryOwnKaita(i, inp){
+  if(typeof rtParsed === 'undefined' || !rtParsed || !rtParsed.lines || !rtParsed.lines[i]) return;
+  var t = String((inp && inp.value) || '').trim();
+  rtParsed.lines[i].expiryOwnMode = true;
+  rtParsed.lines[i].expiry = t;
+  var sel = (inp && inp.parentNode) ? inp.parentNode.querySelector('[data-role=rt-expiry]') : null;
+  if(sel && sel.style) sel.style.cssText = rtLineExpiryStyle_(!!t);
+  if(inp && inp.style){ inp.style.cssText = rtLineExpiryStyle_(!!t) + ';margin-top:4px'; }
   var h = (typeof document !== 'undefined') ? document.getElementById('rt-line-exp-hint-' + i) : null;
   if(h) h.textContent = rtLineExpiryHint_(rtParsed.lines[i]);
 }

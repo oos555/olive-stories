@@ -67,7 +67,8 @@ function sunaba(){
   ok('一③見出しの色はモックの緑（#2f5a1c）', /color:#2f5a1c;font-size:11px;font-weight:700">賞味期限<\/div>/.test(h0));
   const opts = (h0.match(/<select data-role="rt-expiry"[\s\S]*?<\/select>/) || [''])[0].match(/<option[^>]*>[^<]*<\/option>/g) || [];
   ok('一④選択肢はモックと同じ「自動（いつもどおり）／2027.11.11／2028.11.11」（輸入予定 2029.11.11 は出さない）',
-     JSON.stringify(opts.map(function(o){ return o.replace(/<[^>]+>/g, ''); })) === JSON.stringify(['自動（いつもどおり）', '2027.11.11', '2028.11.11']), JSON.stringify(opts));
+     /* ★2026-12-17 承認済みモック mock_受注A_賞味期限_セットと手入力：いちばん下に「✏️ 自分で入力する」が足されました */
+     JSON.stringify(opts.map(function(o){ return o.replace(/<[^>]+>/g, ''); })) === JSON.stringify(['自動（いつもどおり）', '2027.11.11', '2028.11.11', '✏️ 自分で入力する']), JSON.stringify(opts));
   ok('一⑤まだ選んでいない行は「自動（いつもどおり）」が選ばれている', /<option value="" selected>自動（いつもどおり）<\/option>/.test(h0));
   ok('一⑥まだ選んでいない行の下の文字（モックの文言）：自動：2027.11.11／2028.11.11（今までどおり両方出ます）',
      h0.indexOf('>自動：2027.11.11／2028.11.11（今までどおり両方出ます）</div>') >= 0);
@@ -82,7 +83,8 @@ function sunaba(){
   s.box.rtParsed = { lines: [ { productId:2, matched:true } ] };
   ok('一⑫ロットが1つだけの商品は、その日付だけ（両方とは言わない）', s.R('rtLineExpiryHint_(rtParsed.lines[0])') === '自動：2028.11.11（今までどおり）');
   s.box.rtParsed.lines[0] = { productId:'', matched:false };
-  ok('一⑬商品をまだ選んでいない行は、選択肢は「自動」だけ', (s.R('rtLineExpiryHtml(rtParsed.lines[0], 0)').match(/<option/g) || []).length === 1);
+  /* ★2026-12-17 承認済みモック mock_受注A_賞味期限_セットと手入力：「✏️ 自分で入力する」はどの行にも出ます */
+  ok('一⑬商品をまだ選んでいない行は、選択肢は「自動」と「✏️ 自分で入力する」だけ', (s.R('rtLineExpiryHtml(rtParsed.lines[0], 0)').match(/<option/g) || []).length === 2);
   s.box.rtParsed.lines[0] = { productId:1, expiry:'2026.12' };
   ok('一⑭前に選んだ日付は、名簿から消えても選択肢に残す（受注登録と同じ）', s.R('rtLineExpiryHtml(rtParsed.lines[0], 0)').indexOf('<option value="2026.12" selected>2026.12</option>') >= 0);
 }
