@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ══════════════════════════════════════════════════════════════════════
+     📒 やりとり記録（取引先・業者）── 2026-12-21 ひろみさん「OK、実装してください。」
+     承認モック（正本）：mocks/mock_やりとり記録_2026-12-21_v5.html
+     ──────────────────────────────────────────────────────────────────
+     ひろみさん「とても管理が苦手…これさえ開けば全部がわかる」
+     　「アクションしたのに次が続かない、をなくす」「チャンスを忘れて逃さない」
+     ★親（正本）はスプシ。このページは読んで見せるだけ。書くのは次の2つだけ：
+     　① メモを書く → 案件目次の F・G・H と P（アプリからの記録・足すだけ）。前の F・G は P に残る。
+     　② サンプルの［✅ 終了］［📅 日をのばす］→ サンプル台帳ページと同じ GAS（oosSampleOwari / oosSampleSave）。
+     ★備品台帳は読むだけ。★ゆかちゃんの在庫シートはリンクだけ（開いて見るだけ。ここでは読まない・書かない）。
+     ★この2行と ../oos-version.js / ../version.json を消さないでください。
+     ══════════════════════════════════════════════════════════════════════ -->
+<meta name="oos-version" content="2026-12-21-01">
+<script src="../oos-version.js"></script>
+<title>やりとり記録（取引先・業者）｜オリーブオイル・ストーリーズ</title>
+<style>
+  :root{--green:#5b7f3a;--pale:#f3f6ee;--line:#e3e6dc;--ink:#2b2b2b;--mute:#888;--amber:#fff6d9}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:var(--ink);background:#fafaf7;font-size:14px;height:100vh;display:flex;flex-direction:column}
+  header{background:#fff;border-bottom:1px solid var(--line);padding:10px 18px;display:flex;align-items:center;gap:14px}
+  header h1{margin:0;font-size:17px}
+  header .back{color:var(--green);text-decoration:none;font-size:13px}
+  .quick{background:#fff;border-bottom:1px solid var(--line);padding:7px 18px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .quick .lb{font-size:12px;color:var(--mute);margin-right:4px}
+  .q{font-size:12.5px;border:1px solid var(--line);background:var(--pale);border-radius:14px;padding:4px 11px;cursor:pointer;color:var(--ink);font-family:inherit;position:relative}
+  .q:hover{border-color:var(--green)}
+  .dd{display:none;position:absolute;top:28px;left:0;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.08);z-index:9;min-width:220px;text-align:left;padding:4px 0}
+  .dd div{padding:6px 12px;font-size:13px}
+  .dd div:hover{background:var(--pale)}
+  .q.open .dd{display:block}
+  .wrap{flex:1;display:flex;min-height:0}
+  /* 左：一覧 */
+  .left{width:380px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .search{padding:10px 12px 6px}
+  .search input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  .tabs{display:flex;gap:4px;padding:4px 12px 8px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:14px;padding:4px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;color:#555}
+  .tab.on{background:var(--green);border-color:var(--green);color:#fff}
+  .list{overflow-y:auto;flex:1;border-top:1px solid var(--line)}
+  .row{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+  .row:hover{background:var(--pale)}
+  .row.on{background:var(--pale);border-left:4px solid var(--green);padding-left:10px}
+  .row .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .row .nm{font-weight:700;font-size:14px}
+  .row .since{font-size:11.5px;color:var(--mute);white-space:nowrap}
+  .row .nx{font-size:12.5px;color:var(--green);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .nx.none{color:#bbb}
+  .foot{padding:8px 14px;font-size:12px;color:var(--mute);border-top:1px solid var(--line)}
+  .foot label{cursor:pointer}
+  .since.red{color:#c0392b;font-weight:700}
+  .row.late{border-left:4px solid #e57373;padding-left:10px}
+  .row.wait .nx{color:#999}
+  .rowbtn{margin-top:5px;display:flex;gap:6px}
+  .mini{font-size:11.5px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;font-family:inherit}
+  .grp{font-size:12px;font-weight:700;color:var(--green);background:#f7f8f3;padding:6px 14px;border-bottom:1px solid var(--line)}
+  .grp.warn{color:#c0392b;background:#fdeeee}
+  .row.nonext{border-left:4px solid #e57373;padding-left:10px;background:#fffafa}
+  .nextin{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .nextin input{flex:1;min-width:160px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:13px}
+  .nextin input.req{border-color:#e0a800;background:#fffbe9}
+  /* 右：カルテ */
+  .right{flex:1;overflow-y:auto;padding:18px 22px}
+  .k-title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .k-title h2{margin:0;font-size:20px}
+  .k-title .since{color:var(--mute);font-size:13px}
+  .k-folder{font-size:12px;color:var(--mute);margin:2px 0 12px}
+  .acts{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .btn{font-size:13px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--ink);font-family:inherit}
+  .btn.main{background:var(--green);border-color:var(--green);color:#fff}
+  .box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:12px;max-width:720px}
+  .box h3{margin:0 0 8px;font-size:13.5px;color:var(--green)}
+  .nextbig{font-size:17px;font-weight:700;line-height:1.5}
+  .line{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+  .line:last-child{border-bottom:none}
+  .line .w{color:var(--green);font-weight:700;white-space:nowrap}
+  .tl div{font-size:13px;padding:4px 0;line-height:1.55}
+  .tl .d{color:var(--mute);font-size:12px;margin-right:8px}
+  .me{background:var(--amber);border-radius:4px;padding:0 4px;font-size:11px;margin-right:4px}
+  .more{font-size:12.5px;color:var(--green);cursor:pointer;margin-top:4px;display:inline-block}
+  textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit;font-size:13px}
+  .note{max-width:720px;font-size:12px;color:var(--mute);line-height:1.7;margin-top:6px}
+  /* ↓ 実装で足したもの（見た目の部品だけ。モックの見た目は変えない） */
+  a.q{text-decoration:none;display:inline-block}
+  .kekka{font-size:12.5px;margin-left:8px}
+  .kekka.ng{color:#c0392b;font-weight:700}
+  .yomi{padding:14px;color:var(--mute);font-size:13px}
+  .bt{border-collapse:collapse;font-size:12.5px;width:100%}
+  .bt th,.bt td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+  .bt th{color:var(--green);font-weight:700;background:#f7f8f3;white-space:nowrap}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="../home.html">← 玄関</a>
+  <h1>やりとり記録</h1>
+  <span style="font-size:12px;color:var(--mute)">左で選ぶ → 右にカルテ</span>
+</header>
+
+<div class="quick">
+  <span class="lb">すぐ開く：</span>
+  <button class="q" style="background:#fff8e1;border-color:#e0c060" onclick="hiraku(mokujiUrl())">📋 案件目次（スプシ）</button>
+  <button class="q" onclick="hiraku('../mitsumori.html')">💴 価格リスト</button>
+  <button class="q" onclick="this.classList.toggle('open')">🫒 農園のパンフ ▼
+    <span class="dd"><div onclick="hiraku(PANF.nova)">ノヴァヴェラ（トルコ）</div><div onclick="hiraku(PANF.mozzi)">モッツィカート（イタリア）</div><div onclick="hiraku(PANF.tre)">レ・トレ・コロンネ（イタリア）</div></span>
+  </button>
+  <button class="q" onclick="bihinWoMiru()">🎁 備品の仕入れ単価・値上がり見張り</button>
+  <a class="q" href="https://docs.google.com/spreadsheets/d/1LkOkzcsNAFfS8sFnPlTtcf-uongD6RHWdl8F4sIJiIM/edit" target="_blank" rel="noopener" title="ゆかちゃんが管理してくれている在庫シート。開いて見るだけ。">📦 在庫シート(変更不可)</a>
+  <button class="q" onclick="hiraku('https://claude.ai/artifact/RfwfLQE6JkDvNK8tGUBJpA')">✅ やることリスト</button>
+  <button class="q" id="tasu" style="background:#fff;color:var(--mute)" onclick="tasu()">＋ 足す</button>
+  <span class="lb" style="margin-left:auto">🔒 社長だけ</span>
+</div>
+<div class="wrap">
+  <!-- 左：一覧（1行＝1つの相手） -->
+  <div class="left">
+    <div class="search"><input id="sagasu" placeholder="🔍 名前で探す" oninput="kaku()"></div>
+    <div class="tabs">
+      <button class="tab on" data-g="z">🔔 次にやること <span id="kazu"></span></button>
+      <button class="tab" data-g="a">売り先</button>
+      <button class="tab" data-g="b">仕入れ先</button>
+      <button class="tab" data-g="c">事務・その他</button>
+      <button class="tab" data-g="s">🎁 サンプル</button>
+    </div>
+    <div class="list" id="gz"><div class="yomi">読みこんでいます…</div></div>
+    <div class="list" id="gs" style="display:none"></div>
+    <div class="list" id="ga" style="display:none"></div>
+    <div class="list" id="gb" style="display:none"></div>
+    <div class="list" id="gc" style="display:none"></div>
+    <div class="foot"><label><input type="checkbox" id="owari" onchange="kaku()"> 終わったものも出す</label></div>
+  </div>
+
+  <!-- 右：カルテ -->
+  <div class="right" id="karte"></div>
+</div>
+<script>
+var GAS_URL = 'https://script.google.com/macros/s/AKfycbwRNgyNZ3HjU7nPSpxCn7uUiMu3MY6ZijEsCtB7Toj_7x9Fu1v5VFyMDLheNZAON4OV/exec';
+var MOKUJI_ID = '13xxNYEoWIafxpYLByB_QGAUZ6H30wcWkFK7fMRN9WmM';   // 案件目次2026.12～（親）
+var BIHIN_ID  = '1I3bxPnF6jXImV3i6tghQskeEAO7wygdGcl0Ed4mQTNo';   // 備品台帳2026～（読むだけ）
+var DBX = 'https://www.dropbox.com/home';
+var PANF_DIR = '/OOS書類/04_配るもの・見せるもの/1_配布用資料（2026.12作成）';
+var PANF = {
+  nova:  DBX + encodeURI(PANF_DIR) + '?preview=' + encodeURIComponent('ノヴァヴェラ農園ご紹介シート_2026.12.15.pdf'),
+  mozzi: DBX + encodeURI(PANF_DIR) + '?preview=' + encodeURIComponent('モッジカート農園ご紹介シート_2026.12.15.pdf'),
+  tre:   DBX + encodeURI(PANF_DIR)   // レ・トレ・コロンネのシートはまだ無いので、フォルダを開く
+};
+var YARI_ROOT = 'OOS書類/00_やりとり記録';
+
+/* ── 鍵：営業のお隣（index.html）・サンプル台帳と同じ見方 ── */
+function akerarete(){
+  try{
+    if(localStorage.getItem('oos_atelier_ok') === '1') return true;
+    var v = JSON.parse(localStorage.getItem('oos_unlock_secret') || 'null');
+    return !!(v && v.p);
+  }catch(e){ return false; }
+}
+var PW = '';
+function kagi(){
+  if(PW) return PW;
+  try{ var v = JSON.parse(localStorage.getItem('oos_unlock_secret') || 'null'); if(v && v.p) PW = String(v.p); }catch(e){}
+  if(!PW){ PW = String(prompt('社長のパスワードを入れてください（この画面を閉じるまで覚えます）') || ''); }
+  return PW;
+}
+
+async function gasGet(action){ var r = await fetch(GAS_URL + '?action=' + encodeURIComponent(action) + '&t=' + Date.now(), { cache:'no-store' }); return r.json(); }
+async function gasPost(body){ var r = await fetch(GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) }); return r.json(); }
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function hiraku(u){ if(u) window.open(u, '_blank', 'noopener'); }
+function mokujiUrl(row){ return 'https://docs.google.com/spreadsheets/d/' + MOKUJI_ID + '/edit#gid=' + (MOKUJI_GID || 0) + (row ? '&range=A' + row : ''); }
+function bihinUrl(gid){ return 'https://docs.google.com/spreadsheets/d/' + BIHIN_ID + '/edit' + (gid !== '' && gid != null ? '#gid=' + gid : ''); }
+
+/* ── 日付 ── */
+var KYOU = new Date(); KYOU.setHours(0,0,0,0);
+function hiduke(s){   /* "2027/01/08" "2026-12-16" → Date（読めなければ null） */
+  var m = String(s || '').match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function md(d){ return d ? (d.getMonth() + 1) + '/' + d.getDate() : ''; }
+function ymdS(d){ return d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2); }
+function ymdH(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function itsuYomu(s){   /* 「1/16」「2027/1/16」「1月16日」→ "yyyy/mm/dd"（過ぎた月なら来年） */
+  s = String(s || '').trim().replace(/[０-９／]/g, function(c){ return c === '／' ? '/' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+  var m = s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})日?$/);
+  if(m) return ymdS(new Date(+m[1], +m[2] - 1, +m[3]));
+  m = s.match(/^(\d{1,2})[\/\-.月](\d{1,2})日?$/);
+  if(!m) return '';
+  var d = new Date(KYOU.getFullYear(), +m[1] - 1, +m[2]);
+  if(d < new Date(KYOU.getFullYear(), KYOU.getMonth(), 1)) d.setFullYear(d.getFullYear() + 1);
+  return ymdS(d);
+}
+
+/* ── データ ── */
+var MOKUJI = [], MOKUJI_GID = 0, BIHIN = {}, SAMPLE = [], ITEMS = [], SEL = '', TAB = 'z', BIHIN_MIRU = false;
+
+/* 案件目次の1行（A〜P）→ 画面の1件 */
+function mokujiItem(r){
+  var c = r.c;
+  var it = { kind:'m', key:'m' + r.row, row:r.row, jotai:c[0], nm:c[1], aite:c[2], saki:c[3], hajime:c[4], tsugi:c[5], kigen:c[6], ugoki:c[7],
+             memo:c[11], basho:c[12], ima:c[14], log:c[15] };
+  it.kigenD = hiduke(it.kigen); it.ugokiD = hiduke(it.ugoki);
+  it.sumi = (it.jotai === '済');
+  it.shiba = /小野紙器/.test(it.nm);
+  var t = String(it.tsugi || '').trim();
+  it.nashi = (!t || t === '（教えてください）' || t === '－' || t === '-');
+  it.matsu = !it.nashi && /待つ|待ち|返事/.test(t);
+  return it;
+}
+function sampleItem(s){
+  var it = { kind:'s', key:'s' + s.id, s:s, nm:(s.shisetsu || s.aite || ''), tsugi:(s.nani ? s.nani + (s.oikake ? ' → ' + s.oikake : '') : (s.oikake || '')) };
+  it.kigenD = hiduke(s.oikakeBi); it.okuttaD = hiduke(s.okuttaBi);
+  it.owatta = (s.jokyo === '終了');
+  it.kimatta = (s.jokyo === '成約' || s.jokyo === '見送り');
+  return it;
+}
+function ikon(t){
+  t = String(t || '');
+  if(/振り込|振込|支払|入金/.test(t)) return '💴';
+  if(/サンプル/.test(t)) return '🎁';
+  if(/届く|届いた|納品/.test(t)) return '📦';
+  return '📋';
+}
+
+/* 🔔 の3つの組と「いつ」の字 */
+function kumiwake(it){
+  if(it.kind === 's') return 'hi';
+  if(it.nashi) return 'nashi';
+  if(it.matsu && !(it.kigenD && it.kigenD <= KYOU)) return 'matsu';   // 決めた日が来たら上へ
+  return 'hi';
+}
+function itsuJi(it, kumi){
+  if(it.kind === 's'){
+    if(!it.kigenD) return { t: it.okuttaD ? md(it.okuttaD) + ' 渡した' : '', red:false };
+    if(it.kigenD < KYOU) return { t: md(it.kigenD) + ' 過ぎ', red:true };
+    return { t: md(it.kigenD) + 'まで', red:false };
+  }
+  if(kumi === 'nashi') return { t: it.ugokiD ? md(it.ugokiD) + 'から' : '', red:true };
+  if(kumi === 'matsu') return it.kigenD ? { t: md(it.kigenD) + 'に自分から', red:false } : { t:'自分から連絡する日を決める', red:true };
+  if(it.kigenD && it.kigenD < KYOU) return { t: md(it.kigenD) + '〜', red:true };
+  if(it.kigenD) return { t: md(it.kigenD) + 'まで', red:false };
+  if(it.ugokiD && (KYOU - it.ugokiD) > 30 * 864e5) return { t: md(it.ugokiD) + 'から動きなし', red:true };
+  return { t: it.kigen || '', red:false };
+}
+function osoi(it, kumi){ var j = itsuJi(it, kumi); return j.red; }
+function nxJi(it, kumi){
+  if(it.kind === 's') return '🎁 ' + it.tsugi;
+  if(kumi === 'nashi') return '❓ 次にやることを決める';
+  if(kumi === 'matsu') return '⏳ ' + it.tsugi;
+  return ikon(it.tsugi) + ' ' + it.tsugi;
+}
+
+/* ── 一覧を描く ── */
+function rowHtml(it, kumi, cls, btn){
+  var j = itsuJi(it, kumi);
+  return '<div class="row' + (cls ? ' ' + cls : '') + (it.key === SEL ? ' on' : '') + '" data-k="' + esc(it.key) + '" onclick="erabu(\'' + esc(it.key) + '\')">'
+    + '<div class="top"><span class="nm">' + esc(it.nm) + '</span><span class="since' + (j.red ? ' red' : '') + '">' + esc(j.t) + '</span></div>'
+    + '<div class="nx' + (it.kind === 'm' && it.nashi && kumi !== 'nashi' ? ' none' : '') + '">' + esc(nxJi(it, kumi)) + '</div>'
+    + (btn ? '<div class="rowbtn"><button class="mini" onclick="event.stopPropagation();sOwari(\'' + esc(it.key) + '\',this)">✅ 終了</button><button class="mini" onclick="event.stopPropagation();sNobasu(\'' + esc(it.key) + '\',this)">📅 日をのばす</button></div>' : '')
+    + '</div>';
+}
+function atari(it){
+  var q = String(document.getElementById('sagasu').value || '').trim();
+  if(!q) return true;
+  return (String(it.nm) + ' ' + String(it.aite || '') + ' ' + String(it.tsugi || '')).indexOf(q) >= 0;
+}
+function hiJun(a, b){   /* 日が近い順。過ぎたものが上。日のないものは下（古く動いたもの順） */
+  var da = a.kigenD ? +a.kigenD : 9e15, db = b.kigenD ? +b.kigenD : 9e15;
+  if(da !== db) return da - db;
+  var ua = a.ugokiD ? +a.ugokiD : 0, ub = b.ugokiD ? +b.ugokiD : 0;
+  return ua - ub;
+}
+function kaku(){
+  var deru = document.getElementById('owari').checked;
+  var m = ITEMS.filter(function(it){ return it.kind === 'm' && atari(it); });
+  var s = ITEMS.filter(function(it){ return it.kind === 's' && atari(it); });
+  /* 🔔 次にやること */
+  var nashi = [], hi = [], matsu = [];
+  m.forEach(function(it){ if(it.sumi) return; var k = kumiwake(it); (k === 'nashi' ? nashi : k === 'matsu' ? matsu : hi).push(it); });
+  s.forEach(function(it){ if(it.owatta || it.kimatta || !it.kigenD) return; hi.push(it); });
+  nashi.sort(hiJun); matsu.sort(hiJun);
+  hi.sort(function(a, b){ var oa = osoi(a, 'hi') ? 0 : 1, ob = osoi(b, 'hi') ? 0 : 1; if(oa !== ob) return oa - ob; return hiJun(a, b); });
+  var h = '';
+  if(nashi.length){ h += '<div class="grp warn">⚠ 次が決まっていない（このままだと逃す）</div>'; nashi.forEach(function(it){ h += rowHtml(it, 'nashi', 'nonext'); }); }
+  if(hi.length){ h += '<div class="grp">📅 次にやること（日が近い順）</div>'; hi.forEach(function(it){ h += rowHtml(it, 'hi', osoi(it, 'hi') ? 'late' : ''); }); }
+  if(matsu.length){ h += '<div class="grp">⏳ 返事待ち（決めた日になったら上に上がってきます）</div>'; matsu.forEach(function(it){ h += rowHtml(it, 'matsu', 'wait'); }); }
+  document.getElementById('gz').innerHTML = h || '<div class="row"><div class="nx none">（ありません）</div></div>';
+  document.getElementById('kazu').textContent = nashi.length + hi.length + matsu.length;
+  /* 売り先・仕入れ先・事務その他（案件目次の「移す先」で分ける） */
+  function bunrui(g){
+    var a = m.filter(function(it){ if(it.sumi && !deru) return false; var d = String(it.saki || '');
+      return g === 'a' ? d.indexOf('1_') === 0 : g === 'b' ? d.indexOf('2_') === 0 : !(d.indexOf('1_') === 0 || d.indexOf('2_') === 0); });
+    a.sort(function(x, y){ if(x.sumi !== y.sumi) return x.sumi ? 1 : -1; var k1 = kumiwake(x) === 'nashi' ? 0 : 1, k2 = kumiwake(y) === 'nashi' ? 0 : 1; if(k1 !== k2) return k1 - k2; return hiJun(x, y); });
+    return a.map(function(it){ var k = it.sumi ? 'hi' : kumiwake(it); return rowHtml(it, k, it.sumi ? '' : (k === 'nashi' ? 'nonext' : k === 'matsu' ? 'wait' : (osoi(it, k) ? 'late' : ''))); }).join('')
+      || '<div class="row"><div class="nx none">（ありません）</div></div>';
+  }
+  document.getElementById('ga').innerHTML = bunrui('a');
+  document.getElementById('gb').innerHTML = bunrui('b');
+  document.getElementById('gc').innerHTML = bunrui('c');
+  /* 🎁 サンプル（終了した行は出さない。「終わったものも出す」で出る） */
+  var ss = s.filter(function(it){ return deru || !it.owatta; });
+  ss.sort(function(a, b){ var oa = osoi(a) ? 0 : 1, ob = osoi(b) ? 0 : 1; if(oa !== ob) return oa - ob; return hiJun(a, b); });
+  document.getElementById('gs').innerHTML = ss.map(function(it){ return rowHtml(it, 'hi', '', !it.owatta); }).join('')
+    || '<div class="row"><div class="nx none">（ありません）</div></div>';
+}
+
+/* ── タブ ── */
+document.querySelectorAll('.tab').forEach(function(t){ t.addEventListener('click', function(){
+  document.querySelectorAll('.tab').forEach(function(x){ x.classList.toggle('on', x === t); });
+  TAB = t.dataset.g;
+  ['z','a','b','c','s'].forEach(function(g){ document.getElementById('g' + g).style.display = (g === TAB) ? 'block' : 'none'; });
+}); });
+
+/* ── 選ぶ → 右にカルテ ── */
+function erabu(k){
+  SEL = k; BIHIN_MIRU = false;
+  document.querySelectorAll('.row').forEach(function(x){ x.classList.toggle('on', x.dataset.k === k); });
+  karte();
+}
+function sagasuItem(k){ for(var i = 0; i < ITEMS.length; i++){ if(ITEMS[i].key === k) return ITEMS[i]; } return null; }
+
+function dropboxBasho(it){   /* O（いまの場所）→ M（古い名前は直して読む）→ 00_やりとり記録 */
+  var p = String(it.ima || '').trim();
+  if(!p){ p = String(it.basho || '').trim(); if(p.indexOf('Dropbox/') !== 0) p = ''; p = p.replace('00_外注・やりとり記録', '00_やりとり記録'); }
+  if(!p) p = 'Dropbox/' + YARI_ROOT;
+  return p.replace(/^Dropbox\//, '');
+}
+function dropboxUrl(p){ return DBX + '/' + p.split('/').map(encodeURIComponent).join('/'); }
+
+function tlHtml(a, id){   /* a = [{d:Date|null, me:bool, t:''}]（新しい順）。3つより多いときは ▼ でたたむ */
+  if(!a.length) return '<div class="tl"><div style="color:#bbb">（まだありません）</div></div>';
+  var h = '<div class="tl">';
+  a.forEach(function(x, i){
+    h += '<div' + (i >= 3 ? ' class="kakure-' + id + '" style="display:none"' : '') + '>' + (x.d ? '<span class="d">' + esc(md(x.d)) + '</span>' : '') + (x.me ? '<span class="me">ひろみ</span>' : '') + esc(x.t) + '</div>';
+  });
+  h += '</div>';
+  if(a.length > 3){
+    var fu = null; a.forEach(function(x){ if(x.d && (!fu || x.d < fu)) fu = x.d; });
+    h += '<span class="more" onclick="hiraki(\'' + id + '\',this)">ぜんぶ見る' + (fu ? '（' + (fu.getMonth() + 1) + '月から）' : '') + '▼</span>';
+  }
+  return h;
+}
+function hiraki(id, el){ document.querySelectorAll('.kakure-' + id).forEach(function(x){ x.style.display = ''; }); el.style.display = 'none'; }
+
+function logYomu(it){   /* P「アプリからの記録」＋ L「メモ」 */
+  var a = [];
+  String(it.log || '').split('\n').forEach(function(g){ g = g.trim(); if(!g) return;
+    var m = g.match(/^(\d{4}\/\d{1,2}\/\d{1,2})\s*ひろみ：(.*)$/);
+    if(m) a.push({ d: hiduke(m[1]), me:true, t: m[2] }); else a.push({ d:null, me:false, t:g });
+  });
+  a.reverse();
+  if(String(it.memo || '').trim()) a.push({ d: it.ugokiD, me:false, t: it.memo });
+  return a;
+}
+function shibaTsugi(){   /* ⑧ 予約（まだ届いていない箱） */
+  var y = (BIHIN.yoyaku8 || []).filter(function(r){ return r[1] && Number(String(r[3]).replace(/,/g, '')) > 0; });
+  var mi = y.filter(function(r){ return /^納期未定/.test(String(r[4])); }), ki = y.filter(function(r){ return !/^納期未定/.test(String(r[4])); });
+  function ln(r){ return '<div class="line"><span>' + esc(String(r[1]).replace(/×\d+本用/, '用') + ' ' + r[3] + '個') + '</span><span class="w">' + esc(r[4] || r[5]) + '</span></div>'; }
+  var h = ki.map(ln).join('');
+  if(mi.length) h += '<span class="more" onclick="this.nextElementSibling.style.display=\'\';this.style.display=\'none\'">ほかに納期未定 ' + mi.length + '件 ▼</span><div style="display:none">' + mi.map(ln).join('') + '</div>';
+  return h;
+}
+function shibaKiroku(){   /* ⑦ の記録（新しい順） */
+  var a = (BIHIN.kiroku7 || []).map(function(r, i){ return { r:r, i:i, d:hiduke(r[0]) }; }).filter(function(x){ return x.d; });
+  a.sort(function(x, y){ return (+y.d - +x.d) || (y.i - x.i); });
+  return a.map(function(x){ var r = x.r; var t = String(r[12] || '').trim() || [r[1], r[2], r[3] ? r[3] + '個' : ''].filter(Boolean).join(' ');
+    return { d:x.d, me:false, t:t }; });
+}
+
+function karte(){
+  var el = document.getElementById('karte');
+  if(BIHIN_MIRU){ el.innerHTML = bihinHtml() + NOTE; return; }
+  var it = sagasuItem(SEL);
+  if(!it){ el.innerHTML = '<div class="yomi">左で選ぶと、ここにカルテが出ます。</div>' + NOTE; return; }
+  var h = '';
+  if(it.kind === 's'){
+    var s = it.s;
+    h += '<div class="k-title"><h2>' + esc(it.nm) + '</h2><span class="since">' + esc((it.okuttaD ? md(it.okuttaD) + ' 渡した' : '') + (s.aite && s.aite !== it.nm ? '　' + s.aite : '')) + '</span></div>';
+    h += '<div class="k-folder">🎁 サンプル配布台帳</div>';
+    h += '<div class="acts"><button class="btn main" onclick="hiraku(\'sample.html\')">📝 記録をぜんぶ見る</button></div>';
+    h += '<div class="box"><h3>次のこと</h3><div class="nextbig">' + esc(s.oikake || '（まだ決まっていません）') + '</div>'
+      + (it.kigenD ? '<div class="line"><span>いつ</span><span class="w">' + esc(md(it.kigenD)) + '</span></div>' : '')
+      + (!it.owatta ? '<div class="rowbtn"><button class="mini" onclick="sOwari(\'' + esc(it.key) + '\',this)">✅ 終了</button><button class="mini" onclick="sNobasu(\'' + esc(it.key) + '\',this)">📅 日をのばす</button></div>' : '') + '</div>';
+    var a = [];
+    if(it.okuttaD) a.push({ d:it.okuttaD, me:false, t:[s.nani, s.yushou, s.mokuteki].filter(Boolean).join('　') });
+    if(String(s.kekka || '').trim()) a.push({ d:null, me:false, t:'結果：' + s.kekka });
+    if(String(s.memo || '').trim()) a.push({ d:null, me:false, t:s.memo });
+    h += '<div class="box"><h3>最近のやりとり</h3>' + tlHtml(a, 'k') + '</div>';
+    el.innerHTML = h + NOTE; return;
+  }
+  var p = dropboxBasho(it);
+  h += '<div class="k-title"><h2>' + esc(it.nm) + '</h2><span class="since">' + esc((it.hajime ? it.hajime + '〜' : '') + (it.aite ? '　' + it.aite : '')) + '</span></div>';
+  h += '<div class="k-folder">📂 ' + esc(p.split('/').join(' › ')) + '</div>';
+  h += '<div class="acts">'
+    + '<button class="btn main" onclick="hiraku(\'' + esc(dropboxUrl(p)) + '\')">📁 Dropboxのフォルダを開く</button>'
+    + '<button class="btn" onclick="hiraku(mokujiUrl(' + it.row + '))">📝 記録をぜんぶ見る</button>'
+    + (it.shiba ? '<button class="btn" onclick="hiraku(bihinUrl(BIHIN.gid7))">💴 箱の見積・単価</button>' : '')
+    + '</div>';
+  h += '<div class="box"><h3>次のこと</h3><div class="nextbig">' + esc(it.nashi ? '❓ 次にやることを決める' : it.tsugi) + '</div>'
+    + (it.kigen ? '<div class="line"><span>いつ</span><span class="w">' + esc(it.kigen) + '</span></div>' : '')
+    + (it.shiba ? shibaTsugi() : '') + '</div>';
+  var tl = logYomu(it);
+  if(it.shiba){ tl = tl.filter(function(x){ return x.me; }).concat(shibaKiroku()); tl.sort(function(x, y){ return (y.d ? +y.d : 0) - (x.d ? +x.d : 0); }); }
+  h += '<div class="box"><h3>最近のやりとり</h3>' + tlHtml(tl, 'k') + '</div>';
+  h += '<div class="box"><h3>メモを書く</h3>'
+    + '<textarea id="m-memo" placeholder="例：1/10 柴田さんに電話。250mlは1/15ごろ発送とのこと"></textarea>'
+    + '<div class="nextin"><input id="m-tsugi" class="req" placeholder="★次にやること（必ず）例：届いたか確認する"><input id="m-itsu" class="req" style="max-width:150px" placeholder="★いつ 例：1/16"></div>'
+    + '<div style="margin-top:6px"><button class="btn main" onclick="kaku_memo(this)">記録に書く</button><span class="kekka" id="m-kekka"></span></div></div>';
+  el.innerHTML = h + NOTE;
+}
+
+/* ── メモを書く（次にやること・いつ は必ず） ── */
+async function kaku_memo(btn){
+  var it = sagasuItem(SEL); if(!it || it.kind !== 'm') return;
+  var memo = document.getElementById('m-memo').value.trim(), tsugi = document.getElementById('m-tsugi').value.trim(), itsuS = document.getElementById('m-itsu').value.trim();
+  var k = document.getElementById('m-kekka');
+  if(!tsugi || !itsuS){ k.className = 'kekka ng'; k.textContent = '「次にやること」と「いつ」を入れてください（入れないと保存できません）'; return; }
+  var itsu = itsuYomu(itsuS);
+  if(!itsu){ k.className = 'kekka ng'; k.textContent = '「いつ」は 1/16 のように日付で入れてください'; return; }
+  btn.disabled = true; k.className = 'kekka'; k.textContent = '書いています…';
+  try{
+    var d = await gasPost({ action:'oosYaritoriMemo', password:kagi(), row:it.row, name:it.nm, memo:memo, tsugi:tsugi, itsu:itsu });
+    if(!d || d.status !== 'ok') throw new Error((d && d.message) || '書けませんでした');
+    await yomu(); erabu(SEL);
+    var k2 = document.getElementById('m-kekka'); if(k2){ k2.className = 'kekka'; k2.textContent = '✅ 案件目次に書きました'; }
+  }catch(e){
+    btn.disabled = false; k.className = 'kekka ng'; k.textContent = '⚠ 書けませんでした：' + (e.message || e) + '（書いた内容は消えていません。もう一度押してください）';
+  }
+}
+
+/* ── サンプル：［✅ 終了］［📅 日をのばす］（サンプル台帳ページと同じGASを呼ぶだけ） ── */
+async function sOwari(key, btn){
+  var it = sagasuItem(key); if(!it) return;
+  if(!confirm(it.nm + ' を終了にしますか？\n\nこの一覧からは消えます。スプシには「終了」として残ります。')) return;
+  btn.disabled = true;
+  try{
+    var d = await gasPost({ action:'oosSampleOwari', id:it.s.id });
+    if(!d || d.status !== 'ok') throw new Error((d && d.message) || '終了にできませんでした');
+    it.s.jokyo = '終了'; it.owatta = true; kaku(); karte();
+  }catch(e){ btn.disabled = false; alert('⚠ 終了にできませんでした：' + (e.message || e) + '（もう一度押してください）'); }
+}
+async function sNobasu(key, btn){
+  var it = sagasuItem(key); if(!it) return;
+  var a = prompt(it.nm + '\n次に追いかける日を入れてください（例：1/16）', '');
+  if(a == null) return;
+  var y = itsuYomu(a); if(!y){ alert('1/16 のように日付で入れてください'); return; }
+  btn.disabled = true;
+  try{
+    var body = {}; Object.keys(it.s).forEach(function(x){ body[x] = it.s[x]; });
+    body.oikakeBi = y.replace(/\//g, '-'); body.atoAri = true;
+    var d = await gasPost({ action:'oosSampleSave', row:body });
+    if(!d || d.status !== 'ok') throw new Error((d && d.message) || '保存できませんでした');
+    it.s.oikakeBi = body.oikakeBi; it.kigenD = hiduke(body.oikakeBi); kaku(); karte();
+  }catch(e){ btn.disabled = false; alert('⚠ 日をのばせませんでした：' + (e.message || e) + '（もう一度押してください）'); }
+}
+
+/* ── 🎁 備品の仕入れ単価・値上がり見張り（備品台帳 ③ と ② を読むだけ） ── */
+function bihinWoMiru(){ BIHIN_MIRU = true; SEL = ''; document.querySelectorAll('.row').forEach(function(x){ x.classList.remove('on'); }); karte(); }
+function hyou(atama, rows){
+  return '<table class="bt"><tr>' + atama.map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '</tr>'
+    + rows.map(function(r){ return '<tr>' + atama.map(function(x, i){ return '<td>' + esc(r[i]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+}
+function bihinHtml(){
+  var m3 = (BIHIN.mihari3 || []).filter(function(r){ return String(r[0] || '').trim(); });
+  var m2 = (BIHIN.matome2 || []).filter(function(r){ return String(r[1] || '').trim(); });
+  return '<div class="k-title"><h2>🎁 備品の仕入れ単価・値上がり見張り</h2><span class="since">備品台帳から（見るだけ）</span></div>'
+    + '<div class="acts" style="margin-top:10px"><button class="btn main" onclick="hiraku(bihinUrl(\'\'))">📒 備品台帳を開く</button></div>'
+    + '<div class="box" style="max-width:none"><h3>③ 値上がりの見張り</h3>' + (m3.length ? hyou(['品物','平均単価','最新の単価','平均→最新','前回→最新','最新の枚数','最新の買った先','前回の買った先'], m3) : '<div class="tl"><div style="color:#bbb">（いま値上がりしているものはありません）</div></div>') + '</div>'
+    + '<div class="box" style="max-width:none"><h3>② 品物ごとのまとめ</h3>' + hyou(['種類','品物','累計枚数','累計金額','平均単価','最新の単価','前回の単価','前回→最新','最後に買った日','最新の枚数','最新の買った先','前回の買った先'], m2) + '</div>';
+}
+
+/* ── ＋ 足す（この端末だけに覚える近道） ── */
+function tasuYomu(){ try{ return JSON.parse(localStorage.getItem('oos_yaritori_chikamichi') || '[]') || []; }catch(e){ return []; } }
+function tasuKaku(){
+  document.querySelectorAll('.q.tasareta').forEach(function(x){ x.remove(); });
+  var b = document.getElementById('tasu');
+  tasuYomu().forEach(function(x, i){
+    var a = document.createElement('a'); a.className = 'q tasareta'; a.href = x.u; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x.n;
+    a.title = '右クリック（長押し）で消せます';
+    a.addEventListener('contextmenu', function(ev){ ev.preventDefault(); if(confirm('「' + x.n + '」を消しますか？')){ var l = tasuYomu(); l.splice(i, 1); try{ localStorage.setItem('oos_yaritori_chikamichi', JSON.stringify(l)); }catch(e){} tasuKaku(); } });
+    b.parentNode.insertBefore(a, b);
+  });
+}
+function tasu(){
+  var n = prompt('ボタンの名前（例：📄 よく使う見積）'); if(!n) return;
+  var u = prompt('開く場所（https:// で始まるURL）'); if(!u || !/^https?:\/\//.test(u)){ if(u) alert('https:// で始まるURLを入れてください'); return; }
+  var l = tasuYomu(); l.push({ n:n, u:u }); try{ localStorage.setItem('oos_yaritori_chikamichi', JSON.stringify(l)); }catch(e){ alert('この端末には覚えられませんでした'); }
+  tasuKaku();
+}
+
+/* ── モックの説明書き（そのまま） ── */
+var NOTE = '<div class="note">・<b>左の「🔔 次にやること」がいちばん最初に開きます。</b>案件目次の「次にやること」、サンプル台帳の「追いかけ」、柴田さんの納期、入金待ちを、日が近い順に1本にまとめます。日が過ぎたものは赤で上に。返事待ちはうすい色で下に。<br>\n・📋＝案件目次から／🎁＝サンプル台帳から／📦＝届くもの／💴＝お金。名前を押すと右にカルテが出ます（今の形のまま）。<br>\n・「🎁 サンプル」タブで、誰に何を渡したかが一覧で見られ、各行に<b>✅ 終了</b>と<b>📅 日をのばす</b>がすぐ押せます。<br>\n・<b>メモを書くときは「次にやること」と「いつ」を必ず入れます。</b>入れないと保存できません。次が決まっていない相手は、いちばん上に赤で出続けます（アクションしたのに次が続かない、をなくすため）。<br>・返事待ちには「何日になったら自分から連絡する」の日を付けます。その日が来たら、自動で「次にやること」に上がってきます（チャンスを忘れて逃さないため）。<br>・<b>案件目次（スプシ）は今のまま残します。</b>アプリはそれを読んで、この形で見せるだけ。案件目次の各行には「アプリで見る」のリンクを足し、押すとこのページのその人のカルテが開きます。逆に、このページの「📋 案件目次」からスプシへも戻れます。どちらで書いても同じ案件目次に入ります。</div>';
+
+/* ── 読みこみ ── */
+async function yomu(){
+  var d = await gasPost({ action:'oosYaritoriLoad', password:kagi() });
+  if(!d || d.status !== 'ok'){ if(d && /パスワード/.test(d.message || '')) PW = ''; throw new Error((d && d.message) || '読めませんでした'); }
+  MOKUJI = d.rows || []; MOKUJI_GID = d.mokujiGid || 0; BIHIN = d.bihin || {};
+  var sd = null; try{ sd = await gasGet('oosSampleList'); }catch(e){}
+  SAMPLE = (sd && sd.rows) || [];
+  ITEMS = MOKUJI.map(mokujiItem).concat(SAMPLE.filter(function(s){ return s && s.id; }).map(sampleItem));
+  kaku();
+}
+(async function(){
+  tasuKaku();
+  if(!akerarete()){
+    document.querySelector('.wrap').innerHTML = '<div class="right"><div class="box"><b>🔑 まだ鍵が開いていません</b><br><br>玄関の「🎨 アトリエ」から入りなおしてください。<br><br><a href="../home.html" style="color:#0c447c;font-weight:700">→ 玄関へ</a></div></div>';
+    return;
+  }
+  try{
+    await yomu();
+    var q = location.search.match(/[?&]row=(\d+)/);
+    if(q && sagasuItem('m' + q[1])){
+      var it = sagasuItem('m' + q[1]);
+      var g = it.sumi ? (String(it.saki).indexOf('1_') === 0 ? 'a' : String(it.saki).indexOf('2_') === 0 ? 'b' : 'c') : 'z';
+      if(it.sumi){ document.getElementById('owari').checked = true; kaku(); }
+      document.querySelector('.tab[data-g="' + g + '"]').click();
+      erabu('m' + q[1]);
+      var r = document.querySelector('#g' + g + ' .row.on'); if(r) r.scrollIntoView({ block:'center' });
+    }else{
+      var f = document.querySelector('#gz .row[data-k]'); if(f) erabu(f.dataset.k); else karte();
+    }
+  }catch(e){
+    document.getElementById('gz').innerHTML = '<div class="yomi">⚠ 読めませんでした：' + esc(e.message || e) + '<br>（画面を読み直してください）</div>';
+    karte();
+  }
+})();
+</script>
+</body>
+</html>
