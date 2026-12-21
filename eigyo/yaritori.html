@@ -15,7 +15,7 @@
      ★備品台帳は読むだけ。★ゆかちゃんの在庫シートはリンクだけ（開いて見るだけ。ここでは読まない・書かない）。
      ★この2行と ../oos-version.js / ../version.json を消さないでください。
      ══════════════════════════════════════════════════════════════════════ -->
-<meta name="oos-version" content="2026-12-21-01">
+<meta name="oos-version" content="2026-12-21-02">
 <script src="../oos-version.js"></script>
 <title>やりとり記録（取引先・業者）｜オリーブオイル・ストーリーズ</title>
 <style>
@@ -111,6 +111,7 @@
   <button class="q" onclick="bihinWoMiru()">🎁 備品の仕入れ単価・値上がり見張り</button>
   <a class="q" href="https://docs.google.com/spreadsheets/d/1LkOkzcsNAFfS8sFnPlTtcf-uongD6RHWdl8F4sIJiIM/edit" target="_blank" rel="noopener" title="ゆかちゃんが管理してくれている在庫シート。開いて見るだけ。">📦 在庫シート(変更不可)</a>
   <button class="q" onclick="hiraku('https://claude.ai/artifact/RfwfLQE6JkDvNK8tGUBJpA')">✅ やることリスト</button>
+  <button class="q" onclick="hiraku('https://docs.google.com/spreadsheets/d/1__1KAK1eAyt7IjhOl5zk1ku-W8B1_ALCqAtmD1mf8uk/edit')" title="OOS社内企画・打ち合わせ（会社の中のこと）">🏢 OOS</button>
   <button class="q" id="tasu" style="background:#fff;color:var(--mute)" onclick="tasu()">＋ 足す</button>
   <span class="lb" style="margin-left:auto">🔒 社長だけ</span>
 </div>
@@ -328,6 +329,21 @@ function dropboxBasho(it){   /* O（いまの場所）→ M（古い名前は直
   return p.replace(/^Dropbox\//, '');
 }
 function dropboxUrl(p){ return DBX + '/' + p.split('/').map(encodeURIComponent).join('/'); }
+/* ★2026-12-21 ひろみさん「Dropboxのフォルダで開くは C:\Users\cucin\Dropbox\OOS書類\00_やりとり記録 に飛ばして」
+   ブラウザのページからパソコンのフォルダは直接開けない（ブラウザの決まり）ので、
+   場所をコピーして「Windowsマークの横の検索の窓に貼ってEnter」で開いてもらう（ひろみさんのいつものやり方） */
+var KARTE_P = '';
+var PC_DBX = 'C:\\Users\\cucin\\Dropbox\\';
+function pcBasho(p){ return PC_DBX + p.split('/').join('\\'); }
+async function folderHiraku(p, btn){
+  var w = pcBasho(p), ok = false;
+  try{ await navigator.clipboard.writeText(w); ok = true; }catch(e){
+    try{ var t = document.createElement('textarea'); t.value = w; document.body.appendChild(t); t.select(); ok = document.execCommand('copy'); t.remove(); }catch(e2){}
+  }
+  var k = document.getElementById('f-kekka');
+  if(k){ k.className = 'kekka'; k.innerHTML = ok ? '📋 場所をコピーしました。<b>Windowsマークの横の検索の窓</b>をクリック → <b>Ctrl+V</b>（貼り付け） → <b>Enter</b> で開きます。'
+    : '場所：' + esc(w) + '（これを検索の窓に入れて Enter）'; }
+}
 
 function tlHtml(a, id){   /* a = [{d:Date|null, me:bool, t:''}]（新しい順）。3つより多いときは ▼ でたたむ */
   if(!a.length) return '<div class="tl"><div style="color:#bbb">（まだありません）</div></div>';
@@ -390,14 +406,14 @@ function karte(){
     h += '<div class="box"><h3>最近のやりとり</h3>' + tlHtml(a, 'k') + '</div>';
     el.innerHTML = h + NOTE; return;
   }
-  var p = dropboxBasho(it);
+  var p = dropboxBasho(it); KARTE_P = p;
   h += '<div class="k-title"><h2>' + esc(it.nm) + '</h2><span class="since">' + esc((it.hajime ? it.hajime + '〜' : '') + (it.aite ? '　' + it.aite : '')) + '</span></div>';
   h += '<div class="k-folder">📂 ' + esc(p.split('/').join(' › ')) + '</div>';
   h += '<div class="acts">'
-    + '<button class="btn main" onclick="hiraku(\'' + esc(dropboxUrl(p)) + '\')">📁 Dropboxのフォルダを開く</button>'
+    + '<button class="btn main" onclick="folderHiraku(KARTE_P,this)">📁 Dropboxのフォルダを開く</button>'
     + '<button class="btn" onclick="hiraku(mokujiUrl(' + it.row + '))">📝 記録をぜんぶ見る</button>'
     + (it.shiba ? '<button class="btn" onclick="hiraku(bihinUrl(BIHIN.gid7))">💴 箱の見積・単価</button>' : '')
-    + '</div>';
+    + '</div><div class="kekka" id="f-kekka" style="margin:-6px 0 12px 0"></div>';
   h += '<div class="box"><h3>次のこと</h3><div class="nextbig">' + esc(it.nashi ? '❓ 次にやることを決める' : it.tsugi) + '</div>'
     + (it.kigen ? '<div class="line"><span>いつ</span><span class="w">' + esc(it.kigen) + '</span></div>' : '')
     + (it.shiba ? shibaTsugi() : '') + '</div>';
