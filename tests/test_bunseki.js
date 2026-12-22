@@ -1,0 +1,22 @@
+/* 📊 分析（bunseki.html・承認済みモック 2026-12-22）：読むだけ・金額は押すまで隠す・二重に数えない */
+const fs=require('fs'),path=require('path'),vm=require('vm');const L=path.join(__dirname,'..');let p=0,f=0;
+const ok=(n,c)=>{c?p++:f++;console.log((c?'  ✅ ':'  ★ ')+n);};
+const s=fs.readFileSync(path.join(L,'bunseki.html'),'utf8'),home=fs.readFileSync(path.join(L,'home.html'),'utf8'),rt=fs.readFileSync(path.join(L,'rt_chef_daicho.html'),'utf8'),ver=JSON.parse(fs.readFileSync(path.join(L,'version.json'),'utf8')).pages;
+const js=s.match(/<script>\n([\s\S]*?)<\/script>/)[1];
+ok('書き込む命令（POST・save）が1つもない',!/method\s*:|POST|action['":=]+\s*'?save/i.test(js));
+ok('最初は本数（金額は押すまで出ない）',/ms='q'/.test(js)&&/💴 金額を見る/.test(js));
+ok('鍵の版が玄関と同じ',js.match(/OOS_GATE_HAN='([^']+)'/)[1]===home.match(/OOS_GATE_HAN = '([^']+)'/)[1]);
+ok('版が version.json と同じ',s.includes('content="'+ver['bunseki.html']+'"'));
+const kobo=home.match(/<section class="box kobo">[\s\S]*?<\/section>/)[0];
+ok('玄関の工房で、ゆかメモの次にある',kobo.indexOf('yuka.html')<kobo.indexOf('bunseki.html')&&kobo.indexOf('bunseki.html')<kobo.indexOf('rt_chef_daicho.html'));
+const c={window:{},Date,String,Math,isNaN,Array,Object,Number,JSON};c.window=c;vm.createContext(c);
+vm.runInContext(fs.readFileSync(path.join(L,'oos-kakaku.js'),'utf8'),c);
+vm.runInContext(js.slice(js.indexOf('var BAD='),js.indexOf('async function yomu')),c);
+const a=c.denpyoYomu(rt),kazu=(rt.match(/^\s*\['[^']*','[^']*',[\d.]+,'[^']*','20\d\d-\d\d-\d\d'/gm)||[]).length;
+ok('むかしの伝票を1行も落とさず読む（備品をのぞく）',a.length>100&&a.length+(rt.slice(rt.indexOf('var SALES'),rt.indexOf('\n];',rt.indexOf('var SALES'))).match(/^\s*\['[^']*','[^']*(空箱|空瓶|注ぐ口|注ぎ口|紙袋)[^']*'/gm)||[]).length===kazu);
+const O=(o)=>Object.assign({id:'x'+Math.random(),status:'shipped',customerType:'RT',client:'横浜ベイコート倶楽部',shippedAt:'2026-12-01T16:00:00Z',note:'伝票番号 1 ／ 納品先 中国厨房',lines:[{productName:'オルガニック 250ml',bottles:2,boxes:1,boxQty:20}]},o);
+let r=c.juchuYomu([O({}),O({}),O({status:'held',note:''}),O({status:'cancelled',note:''}),O({customerType:'定価',note:''}),O({client:'test7',note:''}),O({shippedAt:'2026-05-01T00:00:00Z',note:''})],'2026-05-20');
+ok('発送済みのRTだけ・同じ伝票は1回・古い日は数えない',r.length===1);
+ok('本数＝バラ＋箱×入数、日付は日本時間、ジャンルは届け先',r[0][4]===22&&r[0][8]==='2026-12-02'&&r[0][6]==='中華');
+ok('シェフは時期で変わる（ラグーナ）',c.chefN('ラグーナベイコート','2022-05-01')==='野口 将義'&&c.chefN('ラグーナベイコート','2026-05-01')==='奥村 洋隆');
+console.log(`PASS ${p} / FAIL ${f}`);process.exit(f?1:0);
