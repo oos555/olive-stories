@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>見本：輸入準備計算室 🅱 箱数でも入力できる（2026-12-22）</title>
+<style>
+body{font-family:"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",Meiryo,sans-serif;background:#fbf9f5;color:#2b2a26;margin:0;padding:18px}
+h1{font-size:19px;margin:0 0 8px;color:#0f5a4a}
+.note{font-size:13.5px;line-height:1.8;background:#fff;border:1px solid #e7e0d4;border-radius:10px;padding:10px 14px;margin:0 0 12px}
+.wrap{overflow-x:auto;background:#fff;border:1px solid #e7e0d4;border-radius:10px;padding:10px}
+table{border-collapse:collapse;font-size:13px;min-width:1060px;width:100%}
+th,td{border:1px solid #e5ded2;padding:6px;text-align:center}
+th{background:#f4efe6;font-size:12px}
+th small{font-weight:600;font-size:10.5px}
+input{width:60px;text-align:right;border-radius:4px;padding:4px;font-weight:700;font-size:14px;font-family:inherit}
+.o{background:#fde3b3;color:#7a2f00;font-weight:800;font-size:15px}
+.neg{color:#c00}
+.ng{display:block;margin-top:3px;font-size:11px;font-weight:800;color:#fff;background:#c0392b;border-radius:5px;padding:2px 5px;white-space:nowrap}
+</style></head><body>
+<h1>🧮 輸入準備計算室 ─ 🅱 輸入する本数・箱数から計算（見本）</h1>
+<div class="note">
+<b>変わるところ</b><br>
+1. <b>本数</b>を入れると<b>箱数</b>が、<b>箱数</b>を入れると<b>本数</b>が、ひとりでに出ます。<br>
+2. ③の名前を「<b>現在の在庫数</b>（倉庫在庫 − 予約 − 取り置き）」に変えます。足りないときはマイナスで入れます。<br>
+3. 「農園に発注しない」の列をなくします。<br>
+4. 販売できる数がマイナスになったら、あと何本・何箱足りないかを赤く出します。<br>
+5. <b>セットの予約</b>を、中身のオイルからも自動で引きます（②に「＋セット分」と出ます）。セットの③がマイナスのときは、その分もこれから組む数として引きます。<br>
+6. 合計のすぐ下に、<b>航空便の1パレット＝約70ケース</b>の目安と、あと何箱かを出します（2026-12-22 追加のご指示）。<br>
+<span style="color:#7a5a00">数字はすべて、ためしの数字です。黄色・ピンクのマスを書きかえて試してください。</span></div>
+<div class="wrap"><table><thead>
+<tr><th rowspan="2">商品名</th><th rowspan="2">入数</th>
+<th rowspan="2" style="background:#fffbe6">① 輸入する本数<br><small>(入力)</small></th>
+<th colspan="2" style="background:#f6a83a;color:#3a2400">🚚 農園に発注＝輸入するのはここ ⬇️</th>
+<th rowspan="2" style="background:#fff3e0;color:#b45309">予備<br><small>箱にぴったりでない分</small></th>
+<th rowspan="2" style="background:#fff0f0">② 予約数<br><small>(入力・あとから)<br>③で引いた予約は入れない</small></th>
+<th rowspan="2" style="background:#fdecef;color:#a3243b">③ 現在の在庫数<br><small>(入力)<br>倉庫在庫 − 予約 − 取り置き<br>足りないときはマイナス</small></th>
+<th rowspan="2" style="background:#eef7ef;color:#0f5a4a">販売できる数<br><small>最終本数 ＋ 現在の在庫数 − 予約数</small></th></tr>
+<tr><th class="o">① 輸入する箱数<br><small>(入力)</small></th><th class="o">⬇️最終<br>本数</th></tr></thead><tbody id="b"></tbody></table></div>
+<script>
+var P=[['オルガニック 100ml',24,96,0,-60,0,1],['オルガニック 250ml',20,60,40,-35],['オルガニック 500ml',12,24,0,30],['メメジック 100ml',24,50,0,10,0,1],['シェフズブレンド 100ml',24,24,0,20,0,1],['シェフズブレンド 250ml',20,40,30,5],['your story 100ml×3本セット',1,0,20,0,1]].map(function(a){return{n:a[0],q:a[1],imp:a[2],res:a[3],hand:a[4],set:a[5],in3:a[6]}});
+function num(v){v=String(v).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[−－ー‐]/g,'-').replace(/[,，\s]/g,'');var n=Number(v);return isNaN(n)?0:Math.round(n)}
+function set(i,k,v){var n=num(v);if(k==='box')P[i].imp=Math.max(n,0)*P[i].q;else P[i][k]=k==='hand'?n:Math.max(n,0);draw()}
+function s(n){return n<0?'<span class="neg">'+n+'</span>':n}
+function inp(i,k,v,c){return '<input inputmode="text" value="'+v+'" onchange="set('+i+',\''+k+'\',this.value)" style="'+c+'">'}
+function draw(){var h='',T=[0,0,0,0,0,0,0];var SB=0;P.forEach(function(p){if(p.set)SB+=p.res+Math.max(-p.hand,0)});P.forEach(function(p,i){var sb=p.in3?SB:0;var bx=Math.ceil(p.imp/p.q),fn=bx*p.q,y=fn-p.imp,sl=fn+p.hand-p.res-sb;[p.imp,bx,fn,y,p.res,p.hand,p.set?0:sl].forEach(function(x,j){T[j]+=x});
+h+='<tr><td style="text-align:left;font-weight:700;white-space:nowrap">'+p.n+'</td><td>'+p.q+'</td><td>'+(p.set?'—':inp(i,'imp',p.imp,'background:#fffbe6;border:1.5px solid #e0b84a'))+'</td><td class="o">'+(p.set?'—':inp(i,'box',bx,'background:#fffbe6;border:1.5px solid #e0b84a')+' 箱')+'</td><td class="o">'+fn+'</td><td>'+(y?'<b style="color:#b45309">'+y+'本</b>':'<span style="color:#77776f">ぴったり</span>')+'</td><td>'+inp(i,'res',p.res,'background:#fff0f0;border:1px solid #e0b4b4')+(sb?'<div style="font-size:11px;font-weight:700;color:#a3243b">＋セット分 '+sb+'</div>':'')+'</td><td style="background:#fdf4f6">'+inp(i,'hand',p.hand,'background:#fdecef;border:1.5px solid #d9677b;color:'+(p.hand<0?'#c00':'#1f5136'))+'</td><td style="background:#eef7ef;font-weight:800;font-size:15px;color:#0f5a4a">'+s(sl)+(p.set?'<div style="font-size:11px;font-weight:600;color:#57534e">国内で組む<br>中身のオイルから引きます</div>':sl<0?'<span class="ng">⚠️ あと'+(-sl)+'本（'+Math.ceil(-sl/p.q)+'箱）足りません</span>':'')+'</td></tr>'});
+h+='<tr style="font-weight:800;border-top:2px solid #b9b09f"><td colspan="2" style="text-align:right">合計 →</td><td>'+T[0]+'</td><td class="o">'+T[1]+'箱</td><td class="o">'+T[2]+'</td><td>'+T[3]+'本</td><td>'+T[4]+'</td><td>'+s(T[5])+'</td><td>'+s(T[6])+'</td></tr>';var B=T[1],k=Math.floor(B/70),am=B%70;h+='<tr><td colspan="9" style="text-align:left;background:#e8f1fb;color:#1f4e78;font-size:14px;font-weight:800;padding:9px 12px">✈️ 航空便の目安：1パレット＝約70ケース　｜　'+(!B?'箱数を入れると、あと何箱で1パレットかが出ます':am===0?'いま '+B+'箱 ＝ ちょうど '+k+'パレット分':'いま '+B+'箱 ＝ 約'+(Math.round(B/7)/10)+'パレット分（'+(k+1)+'パレットの目安 '+((k+1)*70)+'箱まで、あと'+(70-am)+'箱）')+'</td></tr>';document.getElementById('b').innerHTML=h}
+draw();
+</script></body></html>
