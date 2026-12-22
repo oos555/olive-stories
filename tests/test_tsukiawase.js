@@ -75,8 +75,8 @@ ok('④外（倉庫・原さん・お客様）には送らない', tenken.indexO
   const box = { OOS_TSUKI_NANI:{ nai:'発注書に無い', meisai:'御請求明細に無い', nijuu:'二重' }, OOS_TSUKI_SHEET:'🔍 発注書との突き合わせ',
                 OOS_TSUKI_NAOSHIKATA:{ basara:'A列の☑で、原さんのシートの受付済みの行から入れ直します', juchu:'受注Ａの受注一覧で「📥 発注書に送る」を押す', meisai:'原さんのシートの御請求明細をご確認ください', nijuu:'発注書で片方を手で消す' } };
   vm.createContext(box); vm.runInContext(cutFn(GAS, 'oosTsukiLineBun_'), box);
-  const t1 = box.oosTsukiLineBun_('11/13 00:00', [{ nani:'発注書に無い', num:'BA-20261112-4364', name:'筒井', dedokoro:'バサラ（原さん受付 11/12 22:43）', naoshikata:box.OOS_TSUKI_NAOSHIKATA.basara, chk:true }]);
-  const m1 = '🔍 発注書との突き合わせ点検（11/13 00:00）\n発注書に入っていない注文が 1件\n・BA-20261112-4364 筒井様（原さん受付 11/12 22:43）\n→【本部管理専用ゆかスプシ】の「🔍 発注書との突き合わせ」タブで、A列の☑を入れると発注書に入れ直せます。';
+  const t1 = box.oosTsukiLineBun_('11/13 00:00', [{ nani:'発注書に無い', num:'BA-20261112-4364', name:'見本Ａ', dedokoro:'バサラ（原さん受付 11/12 22:43）', naoshikata:box.OOS_TSUKI_NAOSHIKATA.basara, chk:true }]);
+  const m1 = '🔍 発注書との突き合わせ点検（11/13 00:00）\n発注書に入っていない注文が 1件\n・BA-20261112-4364 見本Ａ様（原さん受付 11/12 22:43）\n→【本部管理専用ゆかスプシ】の「🔍 発注書との突き合わせ」タブで、A列の☑を入れると発注書に入れ直せます。';
   ok('④（本物）バサラの「発注書に無い」の文がモック②の1つ目と一字一句同じ', t1 === m1, '\n' + t1);
   const t2 = box.oosTsukiLineBun_('11/20 09:00', [{ nani:'発注書に無い', num:'TK-20261120-1234', name:'◯◯', dedokoro:'受注Ａ（📥 11/20 08:40）', naoshikata:box.OOS_TSUKI_NAOSHIKATA.juchu, chk:false }]);
   const m2 = '🔍 発注書との突き合わせ点検（11/20 09:00）\n発注書に入っていない注文が 1件\n・TK-20261120-1234 ◯◯様（受注Ａで📥 11/20 08:40）\n→ 受注Ａの受注一覧でこの注文を開き「📥 倉庫＆OOS発送連絡スプシの『発注書』に送る」を押してください。';
@@ -84,7 +84,7 @@ ok('④外（倉庫・原さん・お客様）には送らない', tenken.indexO
   const t3 = box.oosTsukiLineBun_('11/25 15:00', [{ nani:'二重', num:'BA-20261125-5678', name:'◯◯', dedokoro:'発注書 47行目・48行目', naoshikata:box.OOS_TSUKI_NAOSHIKATA.nijuu, chk:false }]);
   const m3 = '🔍 発注書との突き合わせ点検（11/25 15:00）\n発注書に同じ注文が2行あります 1件\n・BA-20261125-5678 ◯◯様（47行目・48行目）\n→ 発注書で片方の行を手で消してください（在庫が二重に引かれていないかもご確認ください）。';
   ok('④（本物）「二重」の文がモック②の3つ目と一字一句同じ', t3 === m3, '\n' + t3);
-  ['発注書に入っていない注文が 1件','・BA-20261112-4364 筒井様（原さん受付 11/12 22:43）','A列の☑を入れると発注書に入れ直せます。','→ 発注書で片方の行を手で消してください（在庫が二重に引かれていないかもご確認ください）。'].forEach(function(s){
+  ['発注書に入っていない注文が 1件','・BA-20261112-4364 見本Ａ様（原さん受付 11/12 22:43）','A列の☑を入れると発注書に入れ直せます。','→ 発注書で片方の行を手で消してください（在庫が二重に引かれていないかもご確認ください）。'].forEach(function(s){
     ok('④モック②にこの文がある：' + s.slice(0, 16) + '…', MOCK.indexOf(s) >= 0);
   });
   /* バサラの注文には「受注Ａの📥」の案内を出さない（ひろみさん 11/13「バサラは受注Ａを触らない」） */
@@ -118,7 +118,7 @@ ok('⑥点検タブの☑の見張りを、本部管理専用ゆかスプシに�
 ok('⑥もうあれば作らない（二重にならない）', mih.indexOf('if(!aruT)') >= 0 && mih.indexOf('if(!aruE)') >= 0);
 ok('⑥doGet／doPost から見張りを作る窓口は無い（Webアプリ経由で作らない）', !/action === '[A-Za-z]*'\)\s*return oosTsukiawaseMihariTsukuru/.test(GAS));
 
-/* ── ⑦ 本物の点検を砂場で動かす：筒井様の形（受注データにあり・発注書に無い）を見つけ、1通送り、2回目の同じ日は送らない ── */
+/* ── ⑦ 本物の点検を砂場で動かす：見本Ａ様の形（受注データにあり・発注書に無い）を見つけ、1通送り、2回目の同じ日は送らない ── */
 (function(){
   const sent = [];
   const tabRows = [];
@@ -139,19 +139,19 @@ ok('⑥doGet／doPost から見張りを作る窓口は無い（Webアプリ経�
     OOS_TSUKI_NANI:{ nai:'発注書に無い', meisai:'御請求明細に無い', nijuu:'二重' }, OOS_TSUKI_MIDASHI:new Array(11).fill('x'),
     OOS_TSUKI_COL:{ chk:1, mitsuketa:2, nani:3, num:4, name:5, dedokoro:6, naoshikata:7, joutai:8, naoshita:9, shiraseta:10, key:11 },
     OOS_TSUKI_NAOSHIKATA:{ basara:'A列の☑で、原さんのシートの受付済みの行から入れ直します', juchu:'受注Ａの受注一覧で「📥 発注書に送る」を押す', meisai:'原さんのシートの御請求明細をご確認ください', nijuu:'発注書で片方を手で消す' },
-    oosTsukiHacchusho_(){ return { ok:true, keyRows:{ 'K-NAKAGUCHI':[47] }, numRows:{ 'BA-20261112-2516':[{row:47,name:'中口'}] } }; },
-    oosTsukiJuchu_(){ const rec = { id:'basara-1', num:'BA-20261112-4364', name:'筒井', status:'pending', registeredAt:'2026-11-12T13:43:58.700Z', source:'basara', key:'K-TSUTSUI', okutta:false, okuttaAt:'', whSkip:false, sashimodoshi:false };
+    oosTsukiHacchusho_(){ return { ok:true, keyRows:{ 'K-NAKAGUCHI':[47] }, numRows:{ 'BA-20261112-2516':[{row:47,name:'見本Ｂ'}] } }; },
+    oosTsukiJuchu_(){ const rec = { id:'basara-1', num:'BA-20261112-4364', name:'見本Ａ', status:'pending', registeredAt:'2026-11-12T13:43:58.700Z', source:'basara', key:'K-TSUTSUI', okutta:false, okuttaAt:'', whSkip:false, sashimodoshi:false };
                       return { ok:true, list:[rec], byKey:{ 'K-TSUTSUI':rec } }; },
-    oosTsukiBasara_(){ return { ok:true, list:[{ row:13, key:'K-TSUTSUI', name:'筒井', uketsuke:'11/12 22:43', shipped:false }], meisaiNums:{ 'BA-20261112-4364':true } }; },
+    oosTsukiBasara_(){ return { ok:true, list:[{ row:13, key:'K-TSUTSUI', name:'見本Ａ', uketsuke:'11/12 22:43', shipped:false }], meisaiNums:{ 'BA-20261112-4364':true } }; },
     oosTsukiSheet_(){ return tab; },
     oosTsukiLineHonbu_(t){ sent.push(t); }
   };
   vm.createContext(box);
   ['oosTsukiHizuke_','oosTsukiMojiDe_','oosTsukiawaseTenken','oosTsukiLineBun_'].forEach(function(n){ vm.runInContext(cutFn(GAS, n), box); });
   const r1 = box.oosTsukiawaseTenken();
-  ok('⑦筒井様の形（受付ずみ・発注書に無い）を1件見つける', r1 && r1.status === 'ok' && r1.mitsuketa === 1, JSON.stringify(r1));
+  ok('⑦見本Ａ様の形（受付ずみ・発注書に無い）を1件見つける', r1 && r1.status === 'ok' && r1.mitsuketa === 1, JSON.stringify(r1));
   ok('⑦点検タブに1行（未対応・☑つき・転記キー）', tabRows.length === 1 && tabRows[0][2] === '発注書に無い' && tabRows[0][3] === 'BA-20261112-4364' && tabRows[0][7] === '未対応' && tabRows[0][0] === false && tabRows[0][10] === 'K-TSUTSUI', JSON.stringify(tabRows[0]));
-  ok('⑦本部LINEを1通', sent.length === 1 && /発注書に入っていない注文が 1件/.test(sent[0]) && /BA-20261112-4364 筒井様/.test(sent[0]));
+  ok('⑦本部LINEを1通', sent.length === 1 && /発注書に入っていない注文が 1件/.test(sent[0]) && /BA-20261112-4364 見本Ａ様/.test(sent[0]));
   const r2 = box.oosTsukiawaseTenken();
   ok('⑦2回目は、見つけるが送らない（同じものは1回だけ）', r2.mitsuketa === 1 && r2.shiraseta === 0 && sent.length === 1 && tabRows.length === 1);
   /* 日付が変わっても送らない（2026-11-13 ひろみさん「何度も何度も送らなくて」） */

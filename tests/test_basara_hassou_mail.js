@@ -30,7 +30,7 @@ function makeBox(opt){
     OOS_BC: { name:11, memoIn:21, shipDay:25, track:26 },
     SHEET_ID_MAIN: 'X', NOTIFY_EMAIL: 'office@oliveoilstories.net',
     BASARA_STOCK_MAIL_NAME: '株式会社オリーブオイル・ストーリーズ',
-    basaraTo_(){ return opt.test ? 'test@example.com' : 'hara@basarastar.com'; },
+    basaraTo_(){ return opt.test ? 'test@example.com' : 'hara@example.com'; },
     basaraCc_(){ return opt.test ? '' : 'office@oliveoilstories.net'; },
     basaraIsTest_(){ return !!opt.test; },
     basaraTestMark_(){ return opt.test ? '【テスト】' : ''; },
@@ -54,7 +54,7 @@ let t = makeBox();
 let r = t.box.oosHassouMail_(t.bsh, 5, 'KEY-1');
 ok('①発送日と送り状NO.が入ったら送る', r === 'sent', r);
 ok('①1通だけ', t.sent.length === 1);
-ok('①宛先は原さん', t.sent[0] && t.sent[0].to === 'hara@basarastar.com');
+ok('①宛先は原さん', t.sent[0] && t.sent[0].to === 'hara@example.com');
 ok('①CC は office@', t.sent[0] && t.sent[0].cc === 'office@oliveoilstories.net');
 ok('①件名にお届け先と発送日', t.sent[0] && t.sent[0].subject.indexOf('山田 花子 様') >= 0 && t.sent[0].subject.indexOf('2026/12/05') >= 0);
 ok('①本文に送り状NO.と商品', t.sent[0] && t.sent[0].body.indexOf('佐川：452334067721') >= 0 && t.sent[0].body.indexOf('Your Story 3姉妹　× 2') >= 0 && t.sent[0].body.indexOf('オルガニック 100ml　× 1') >= 0);
@@ -95,7 +95,7 @@ ok('⑥送れなかったら本部LINEに⚠で知らせる', r === 'error' && t
 ok('⑥送れなかったことも記録に残る（同じ注文で何度も試さない）', t.logRows.length === 1 && t.logRows[0][6].indexOf('送れなかった') >= 0);
 
 /* ⑦ 宛先を新しく書いていない（送り先は1か所に固定：BASARA_FROM） */
-ok('⑦宛先のメールアドレスを書き足していない', TSUIKA.indexOf('hara@basarastar.com') < 0 && TSUIKA.indexOf('basaraTo_()') >= 0);
+ok('⑦宛先のメールアドレスを書き足していない', !/@basarastar\./.test(TSUIKA) && TSUIKA.indexOf('basaraTo_()') >= 0);
 
 /* ⑧ 直しの台本：にせもののコード.js に当てて、目印1回・2回目は何もしない */
 const fake = [

@@ -5,7 +5,7 @@
    出荷済みは、送った印が無い古い注文でも必ず出す（過去の売上が消えないように）。
    二重登録のうたがいは、一覧に出す・出さないと関係なく注文ぜんぶを見る。
 
-   きっかけ：消したはずのEC営業課と、室伏様の二重登録が売上一覧に残っていて、
+   きっかけ：消したはずのEC営業課と、見本し様の二重登録が売上一覧に残っていて、
    「間違って請求しかねない」（ひろみさん 2026-08-19）。
    承認済みモック：mock_売上C_売上一覧_2026-08-19.html
 
@@ -42,14 +42,14 @@ function o(over){
     registeredAt:'2026-08-19T10:00:00Z' }, over);
 }
 const ORDERS = [
-  o({id:'A', num:'TK-20260819-9339', recipientName:'室伏 順子',   status:'pending', notified:true, notifiedAt:'2026-08-19T14:20:00Z', stockDeducted:true}),
-  o({id:'B', num:'TK-20260819-7862', recipientName:'室伏 順子',   status:'pending', notified:false}),
+  o({id:'A', num:'TK-20260819-9339', recipientName:'見本 し子',   status:'pending', notified:true, notifiedAt:'2026-08-19T14:20:00Z', stockDeducted:true}),
+  o({id:'B', num:'TK-20260819-7862', recipientName:'見本 し子',   status:'pending', notified:false}),
   o({id:'C', num:'RT-20260819-3528', recipientName:'EC営業課',    status:'deleted', notified:true}),
-  o({id:'D', num:'TK-20260819-1102', recipientName:'渡辺 明子',   status:'held'}),
-  o({id:'E', num:'TK-20260817-6620', recipientName:'山本 千代',   status:'reserved', registeredAt:'2026-08-17T10:00:00Z'}),
+  o({id:'D', num:'TK-20260819-1102', recipientName:'見本 す子',   status:'held'}),
+  o({id:'E', num:'TK-20260817-6620', recipientName:'見本 せ子',   status:'reserved', registeredAt:'2026-08-17T10:00:00Z'}),
   o({id:'F', num:'OS1-20260819-8815',recipientName:'グリーンフーズ', status:'pending', notified:false}),
-  o({id:'G', num:'TK-20260812-3344', recipientName:'木村 由紀',   status:'cancelled', registeredAt:'2026-08-12T10:00:00Z'}),
-  o({id:'H', num:'TK-20260818-4471', recipientName:'佐藤 めぐみ', status:'shipped', notified:false, shippedAt:'2026-08-18T09:00:00Z', registeredAt:'2026-08-18T10:00:00Z'}),
+  o({id:'G', num:'TK-20260812-3344', recipientName:'見本 そ子',   status:'cancelled', registeredAt:'2026-08-12T10:00:00Z'}),
+  o({id:'H', num:'TK-20260818-4471', recipientName:'見本 た子', status:'shipped', notified:false, shippedAt:'2026-08-18T09:00:00Z', registeredAt:'2026-08-18T10:00:00Z'}),
   o({id:'I', num:'TK-20260819-5555', recipientName:'両方送った',  status:'pending', notified:true, notifiedAt:'2026-08-19T11:00:00Z'}),
   o({id:'J', num:'TK-20260819-6666', recipientName:'両方送った',  status:'pending', notified:true, notifiedAt:'2026-08-19T11:05:00Z'}),
   o({id:'K', num:'TK-20260819-7777', recipientName:'両方未送信',  status:'pending', notified:false}),
@@ -199,7 +199,7 @@ eq('⑦ 判定 isSalesListTarget は1回だけ定義',
 
 /* ══ ⑨ バサラは【バサラスプシで完結】（2026-09-13 ひろみさん指示）═══════════
    ひろみさんの言葉：「バサラも、入金の列、未入金ではなく【月次まとめ予定】に変えて。
-   　バサラ案件は、入金済チェックも【バサラスプシで完結】の表示にして。野々山さんもそれに合わせて」
+   　バサラ案件は、入金済チェックも【バサラスプシで完結】の表示にして。見本おさんもそれに合わせて」
    ★売上Ｃでバサラの入金チェックをしない・1ヶ月超未入金の赤いお知らせにも出さない。 */
 (function(){
   var B = box.isBasaraOrder, M = box.isMonthlyConsolidated, O = box.isPaymentOverdueOneMonth;
@@ -212,9 +212,9 @@ eq('⑦ 判定 isSalesListTarget は1回だけ定義',
   eq('⑨ バサラは「月次まとめ予定」側',   M({ customerType:'basara' }), true);
   eq('⑨ RTも今までどおり「月次まとめ予定」側', M({ customerType:'rt' }), true);
   eq('⑨ 定価は今までどおりチェック側',   M({ customerType:'general' }), false);
-  /* 野々山さん（BA-）が、1ヶ月超未入金の赤いお知らせに出ない */
+  /* 見本おさん（BA-）が、1ヶ月超未入金の赤いお知らせに出ない */
   var nonoyama = { num:'BA-20260812-7735', registeredAt:'2026-08-12T10:00:00Z', paymentConfirmed:false };
-  eq('⑨ 野々山さん（BA-）は1ヶ月超未入金に出さない', O(nonoyama), false);
+  eq('⑨ 見本おさん（BA-）は1ヶ月超未入金に出さない', O(nonoyama), false);
   var ippan = { num:'TK-20260812-1111', registeredAt:'2026-08-12T10:00:00Z', paymentConfirmed:false };
   eq('⑨ バサラ以外は今までどおり出す', O(ippan), true);
   /* 画面の文言（入金済みチェックの列） */

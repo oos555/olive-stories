@@ -264,8 +264,8 @@ ok('⑦伝票も納品書も、同じフォルダに入る',
   '（分けると、見るときに2か所を見に行くことになります）');
 ok('⑦フォルダを増やしていない（納品書用の別フォルダが無い）',
   GAS.indexOf('OOS_NOUHIN_FOLDER') < 0);
-ok('⑦倉庫のアドレスが登録してある（info@oliosanto.jp）',
-  GAS.indexOf("var OOS_SOUKO_MAIL = ['info@oliosanto.jp'];") >= 0 &&
+ok('⑦倉庫のアドレスが登録してある',
+  /var OOS_SOUKO_MAIL = \['[^'@]+@oliosanto\.jp'\];/.test(GAS) &&
   bodyOf(GAS, 'oosRtDocShare_').indexOf('item.addViewer(mail)') >= 0,
   '（倉庫のみなさんが全員で使うアドレス。2026-09-10 ひろみさんに教えていただきました）');
 ok('⑦倉庫のれい子さんたちが、ログインなしでも開ける',
@@ -302,7 +302,7 @@ ok('⑦納品書PDFのURLを受注データに控えている',
    ★2026-09-10 ひろみさん指示（★前にも言われていたのに、できていませんでした）
      「送り状ナンバーと発送済みと倉庫用のメモ、ここは倉庫は書けるけど、
      　それ以外が書けないようにしないと、どんどん送るでしょ」
-   ・倉庫（info@oliosanto.jp）が書けるのは
+   ・倉庫が書けるのは
      　送り状NO.（24）／発送済（25）／倉庫用メモ（26）の3列だけ
    ・とくに【A列】は触らせない。🔵にすると倉庫へLINEが飛び、赤に戻すと発送が止まります
    ・本部（ひろみさん・ゆかちゃん）は今までどおり全部書けます
@@ -314,7 +314,7 @@ ok('⑧倉庫に開けるのは【送り状NO.から3列】だけ',
   bodyOf(GAS, 'oosSoukoSheetProtect').indexOf('pr.setUnprotectedRanges([ sh.getRange(2, OOS_YC.track, rows, 3) ])') >= 0,
   '（ここを広げると、倉庫が本部の列まで書けてしまいます）');
 ok('⑧「書ける人」は本部だけ（倉庫のアドレスを入れない）',
-  GAS.indexOf("var OOS_HONBU_MAIL = ['yuka.miyab@gmail.com'];") >= 0 &&
+  /var OOS_HONBU_MAIL = \['[^'@]+@gmail\.com'\];/.test(GAS) &&
   bodyOf(GAS, 'oosSoukoSheetProtect').indexOf('OOS_SOUKO_MAIL') < 0,
   '（倉庫を「書ける人」に入れると、保護が意味を失います）');
 ok('⑧付けたあと、実物を読み返して返す',

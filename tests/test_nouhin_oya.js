@@ -105,7 +105,7 @@ function nouhinTotal(html){
 
 function mkOrder(x){
   return Object.assign({
-    num:'TK-20260910-1234', client:'宮西 杏奈', recipientName:'宮西 杏奈',
+    num:'TK-20260910-1234', client:'見本 あ子', recipientName:'見本 あ子',
     customerType:'general', enclosedDoc:'納品書兼請求書',
     /* ══════════════════════════════════════════════════════════════════
        💰 料金の決めごと（2026-09-12 ひろみさん確定）
@@ -145,7 +145,7 @@ function mkOrder(x){
   const h = nouhin(mkOrder({}));
   ok('②納品書のHTMLができる', h.length > 1000);
   inc('②表題は選んだ書類名',       h, '納品書兼請求書', true);
-  inc('②お届け先が出る',           h, '宮西 杏奈', true);
+  inc('②お届け先が出る',           h, '見本 あ子', true);
   inc('②商品名が出る',             h, 'オルガニック 250ml', true);
   /* ★2026-09-13 約束ごとＳのとおり、定価（TK）はそのまま出します（ひろみさん指示） */
   inc('②注文番号は約束ごとのまま出す（TK）', h, '注文番号：TK-20260910-1234', true);

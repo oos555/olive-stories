@@ -54,7 +54,7 @@ const fn = new Function(code + '\nreturn {isBasaraOrder, isBasaraSenderTrusted};
 /* ── ⑥ 逆に、本物のバサラ注文で取引先名に「バサラ」の文字が無い場合でも、
    厳密な判定はsourceだけで正しく拾えること（sourceを軽視していないかの確認）── */
 {
-  const o = { source:'basara', client:'野々山様', recipientName:'野々山 千尋' };
+  const o = { source:'basara', client:'見本お様', recipientName:'見本 お子' };
   eq('⑥厳密な判定：取引先名にバサラの文字が無くてもsourceで正しく拾う', fn.isBasaraSenderTrusted(o), true);
 }
 

@@ -73,7 +73,7 @@ function ylRow(opt){
   r[5]  = (opt.exp === undefined) ? '2028-06' : opt.exp;     /* 賞味期限 */
   r[6]  = (opt.item === undefined) ? 'ORG250 オルガニック 250ml' : opt.item;
   r[7]  = (opt.qty  === undefined) ? '24' : opt.qty;
-  r[14] = (opt.name === undefined) ? '宮西 杏奈' : opt.name;
+  r[14] = (opt.name === undefined) ? '見本 あ子' : opt.name;
   r[15] = (opt.zip  === undefined) ? '150-0001' : opt.zip;
   r[16] = (opt.addr === undefined) ? '東京都渋谷区1-1-1' : opt.addr;
   r[17] = (opt.tel  === undefined) ? '03-1111-2222' : opt.tel;

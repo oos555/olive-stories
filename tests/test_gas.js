@@ -326,8 +326,8 @@ eq('参考：0 で止まる', oya3, 0);
       const hk = ctx.oosHakkouSheet_(); const mae = hk.c.length;
       const hc = kanri.getSheetByName('受注データ') || kanri.insertSheet('受注データ');
       const J = function(id, num, client, st, reg, enc, key, extra){ const r = []; r[0] = id; r[1] = client; r[2] = num; r[3] = '定価'; r[11] = st; r[12] = reg; r[19] = JSON.stringify(Object.assign({ enclosedDoc:enc, yukaKey:key, orderTotal:5130, lines:[] }, extra || {})); return r; };
-      hc.c.push(J('h1', 'TK-20260912-1111', '梨木綾', 'shipped', '2026-09-12', '納品書兼請求書', 'K1'));
-      hc.c.push(J('h2', 'TK-20260824-2222', '浅本亮', 'pending', '2026-08-24', '納品書兼請求書 ＋  ＋ ', 'K2'));
+      hc.c.push(J('h1', 'TK-20260912-1111', '見本う', 'shipped', '2026-09-12', '納品書兼請求書', 'K1'));
+      hc.c.push(J('h2', 'TK-20260824-2222', '見本え', 'pending', '2026-08-24', '納品書兼請求書 ＋  ＋ ', 'K2'));
       hc.c.push(J('h3', 'TK-20260825-3333', 'のみ商店', 'shipped', '2026-08-25', '請求書', '', { noShip:true }));
       hc.c.push(J('h4', 'RT-20260825-4444', 'ホテル', 'pending', '2026-08-25', '納品書兼請求書', 'K4'));
       hc.c.push(J('h5', 'TK-20260826-5555', '納品書だけ', 'pending', '2026-08-26', '納品書', 'K5'));
@@ -985,7 +985,7 @@ eq('参考：0 で止まる', oya3, 0);
   const bw = H.cut(gasSrc, 'basaraWatchV2');
   eq('メール入口① basaraWatchV2 は BASARA_MAIL_TORIKOMI が false なら basaraRun_ を呼ばない', /var BASARA_MAIL_TORIKOMI = false;/.test(gasSrc) && bw.indexOf('if(!BASARA_MAIL_TORIKOMI)') >= 0, true);
   eq('メール入口② 欠品の見張り（basaraStockWatchV2_）は残っている', bw.indexOf('basaraStockWatchV2_()') >= 0, true);
-  eq('メール入口③ 共有に足す窓口は決めたアドレスだけ', H.cut(gasSrc, 'doGet').indexOf("['hara@basarastar.com', 'nobuyukidayoooo@gmail.com']") >= 0, true);
+  eq('メール入口③ 共有に足す窓口は決めたアドレスだけ', /\['[^'@]+@basarastar\.com', '[^'@]+@gmail\.com'\]/.test(H.cut(gasSrc, 'doGet')), true);
 }
 
 
@@ -998,15 +998,15 @@ eq('参考：0 で止まる', oya3, 0);
   const cols = M.OOS_MEISHI_COLS.map(c => c[0]);
   const pi = cols.indexOf('photo');
   function gyou(o){ return cols.map(c => c === 'photo' ? (o.photo || '') : (o[c] || '')); }
-  const rows = [ gyou({ fac:'エクシブ蓼科', name:'土橋 太郎', role:'料理長', type:'シェフ（料理長）', status:'現任', photo:'data:PHOTO' }),
+  const rows = [ gyou({ fac:'エクシブ蓼科', name:'見本 太郎', role:'料理長', type:'シェフ（料理長）', status:'現任', photo:'data:PHOTO' }),
                  gyou({ fac:'', name:'' }),
-                 gyou({ fac:'ラグーナベイコート倶楽部', name:'奥村 洋隆', certs:'ソムリエ、調理師' }) ];
+                 gyou({ fac:'ラグーナベイコート倶楽部', name:'見本 て男', certs:'ソムリエ、調理師' }) ];
   const sh = { getLastRow(){ return rows.length + 1; }, getRange(r, c, n, m){ return { getDisplayValues(){ return rows.slice(); } }; } };
   M.SpreadsheetApp = { openById(){ return { getSheetByName(){ return sh; } }; } };
   const d = M.oosMeishiLoad();
   eq('名刺親① タブを読める（空の行は数えない）', d.status + ':' + d.data.人数, 'ok:2');
   eq('名刺親① 写真は返さず「写真あり」だけ', d.data.list[0].photo === undefined && d.data.list[0].photoAri === true && d.data.list[1].photoAri === false, true);
-  eq('名刺親① 施設・名前・種類がそのまま', d.data.list[0].fac + '/' + d.data.list[0].name + '/' + d.data.list[0].type, 'エクシブ蓼科/土橋 太郎/シェフ（料理長）');
+  eq('名刺親① 施設・名前・種類がそのまま', d.data.list[0].fac + '/' + d.data.list[0].name + '/' + d.data.list[0].type, 'エクシブ蓼科/見本 太郎/シェフ（料理長）');
   /* 写真を持たずに上書きしても、タブの写真は残る */
   let kaita = null;
   const sh2 = { getLastRow(){ return 5; }, getRange(r, c, n, m){ return { getValue(){ return (r === 3 && c === pi + 1) ? 'data:OLD' : ''; }, setValues(v){ kaita = { r, v: v[0] }; } }; } };

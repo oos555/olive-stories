@@ -64,13 +64,13 @@ eq('④ バサラ専用の窓口を呼んでいる', basara.indexOf('action=basa
 const { box, ctx } = H.makeSandbox({});
 ['esc', 'sagawaUrl', 'rowHtml'].forEach(n => vm.runInContext(H.cut(basara, n), ctx));
 
-const rowShipped = box.rowHtml({ basaraNo:'20', orderDate:'2026-08-14', purchaser:'野々山 千尋',
+const rowShipped = box.rowHtml({ basaraNo:'20', orderDate:'2026-08-14', purchaser:'見本 お子',
                                  shipDate:'2026-08-16', trackingNo:'4712-3390-8845', shipped:true });
-const rowYet     = box.rowHtml({ basaraNo:'23', orderDate:'2026-08-17', purchaser:'大野 亮',
+const rowYet     = box.rowHtml({ basaraNo:'23', orderDate:'2026-08-17', purchaser:'見本 き男',
                                  shipDate:'', trackingNo:'', shipped:false });
 
 eq('⑤ 発注No.に # が付く', rowShipped.indexOf('#20') >= 0, true);
-eq('⑤ ご購入者に「様」が付く', rowShipped.indexOf('野々山 千尋 様') >= 0, true);
+eq('⑤ ご購入者に「様」が付く', rowShipped.indexOf('見本 お子 様') >= 0, true);
 eq('⑤ 発送ずみの札が出る', rowShipped.indexOf('発送ずみ') >= 0, true);
 eq('⑤ 送り状No.が佐川急便へのリンクになる',
    rowShipped.indexOf('k2k.sagawa-exp.co.jp/p/web/okurijosearch.do?okurijoNo=471233908845') >= 0, true);
@@ -140,17 +140,17 @@ if(!gasSrc){
           note:'バサラ（楽天）自動取込 ／ 発注番号 20 ／ 発注日 2026/8/14 ／ #B20/2026/8/14',
           registeredAt:'2026-08-14T01:00:00.000Z', shippedAt:'2026/8/16 17:00:00',
           addr:'静岡県浜松市…', tel:'053-000-0000',
-          extra:{ source:'basara', recipientName:'野々山 千尋', trackingNo:'4712-3390-8845' } }),
+          extra:{ source:'basara', recipientName:'見本 お子', trackingNo:'4712-3390-8845' } }),
     row({ id:'basara-2', client:'バサラ', ctype:'卸バサラスター', status:'pending',
           note:'バサラ（楽天）自動取込 ／ 発注番号 23 ／ 発注日 2026/8/17 ／ #B23/2026/8/17',
           registeredAt:'2026-08-17T01:00:00.000Z',
-          extra:{ source:'basara', recipientName:'大野 亮', trackingNo:'' } }),
+          extra:{ source:'basara', recipientName:'見本 き男', trackingNo:'' } }),
     row({ id:'basara-3', client:'バサラ', ctype:'卸バサラスター', status:'cancelled',
           note:'#B99/2026/8/10', extra:{ source:'basara', recipientName:'取消 太郎' } }),
     row({ id:'ippan-1', client:'一般のお客様', ctype:'定価', status:'shipped',
           note:'', registeredAt:'2026-08-15T01:00:00.000Z', shippedAt:'2026/8/16 17:00:00',
           addr:'東京都世田谷区…', tel:'03-0000-0000',
-          extra:{ source:'manual', recipientName:'川口 恵', trackingNo:'' } })
+          extra:{ source:'manual', recipientName:'見本 か子', trackingNo:'' } })
   ];
   const fakeSheet = {
     getLastRow(){ return ROWS.length + 1; },
@@ -172,14 +172,14 @@ if(!gasSrc){
   eq('⑧ 窓口が答える', res.status, 'ok');
   eq('⑧ バサラの注文だけ返す（一般のお客様は返さない）', res.orders.length, 2);
   eq('⑧ キャンセルは返さない', res.orders.filter(o => o.purchaser === '取消 太郎').length, 0);
-  eq('⑧ よそのお客様の名前が混ざっていない', JSON.stringify(res.orders).indexOf('川口 恵') < 0, true);
+  eq('⑧ よそのお客様の名前が混ざっていない', JSON.stringify(res.orders).indexOf('見本 か子') < 0, true);
   eq('⑧ 住所を返していない', JSON.stringify(res.orders).indexOf('浜松市') < 0, true);
   eq('⑧ 電話を返していない', JSON.stringify(res.orders).indexOf('053-000-0000') < 0, true);
   eq('⑧ 返す中身は6つだけ', Object.keys(res.orders[0]).sort().join(','),
      'basaraNo,orderDate,purchaser,shipDate,shipped,trackingNo');
   eq('⑧ 発注No.をメモから取り出せる', res.orders[0].basaraNo, '20');
   eq('⑧ ご注文日はバサラの発注日', res.orders[0].orderDate, '2026-08-14');
-  eq('⑧ ご購入者', res.orders[0].purchaser, '野々山 千尋');
+  eq('⑧ ご購入者', res.orders[0].purchaser, '見本 お子');
   eq('⑧ 発送日', res.orders[0].shipDate, '2026-08-16');
   eq('⑧ 送り状No.', res.orders[0].trackingNo, '4712-3390-8845');
   eq('⑧ 発送ずみ', res.orders[0].shipped, true);

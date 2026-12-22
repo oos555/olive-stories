@@ -60,7 +60,7 @@ ok('②在庫を引く処理（oosYukaStockDeductByKey_）は残っている', g
     getNote(){ return cellNotes[r] || ''; }, getValue(){ return 'K1'; },
     setFontColor(){ return this; }, setFontWeight(){ return this; }
   }; }
-  const sh = { getRange(r, c, nr, nc){ const o = cellOf(r, c); o.getDisplayValues = function(){ const d = new Array(30).fill(''); d[2] = 'ORG500 オルガニック 500ml（入荷待ち）'; d[3] = '1'; d[10] = '筒井様'; return [d]; }; return o; } };
+  const sh = { getRange(r, c, nr, nc){ const o = cellOf(r, c); o.getDisplayValues = function(){ const d = new Array(30).fill(''); d[2] = 'ORG500 オルガニック 500ml（入荷待ち）'; d[3] = '1'; d[10] = '見本Ａ様'; return [d]; }; return o; } };
   const box = {
     OOS_ZAIKO_DE_TOMENAI: true, OOS_YC: { track:24, note:21, shipped:25, doc1:22, doc2:23 }, OOS_YUKA_BTN_STOP: '赤', OOS_YUKA_BTN_GO: '青',
     OOS_SOUKO_MATOME_ON: true, OOS_YUKA_MATOME_MIN: 3, OOS_YUKA_LINE_COL: 33, OOS_YUKA_LINE_MADA: 'まだ', OOS_SOUKO_RENRAKU_OFF: true,

@@ -74,9 +74,9 @@ Object.keys(jitsubutsu).forEach(function(k){
 function testOrder(extra){
   const o = {
     id:'O-TEST-1', num:'TK-20260912-01', status:'ordered', source:'manual',
-    client:'安保 千尋', custId:'C-1', customerType:'wholesale1',
-    recipientName:'宮西 杏奈', isCompany:true, companyName:'株式会社ミヤニシ',
-    deptName:'総務部', positionName:'課長', personName:'宮西 杏奈',
+    client:'見本 く子', custId:'C-1', customerType:'wholesale1',
+    recipientName:'見本 あ子', isCompany:true, companyName:'株式会社ミホンア',
+    deptName:'総務部', positionName:'課長', personName:'見本 あ子',
     zip:'150-0001', addr:'東京都渋谷区1-1-1', tel:'03-1111-2222',
     leadType:'scheduled', leadDate:'2026/09/20', delivTime:'午前中',
     senderName:'株式会社オリーブオイル・ストーリーズ', senderZip:'106-0032',
@@ -251,7 +251,7 @@ function hacchuushoGyou(payload){
        || (r.na === '倉庫ピッキング手数料' && String(html).indexOf('倉庫ピッキング手数料') >= 0));
   });
   /* Ａ表で「書類に出る」と書いた列のうち、値そのものが出るもの */
-  ok('③-2 書類にお届け先の氏名が出る', String(html).indexOf('宮西 杏奈') >= 0);
+  ok('③-2 書類にお届け先の氏名が出る', String(html).indexOf('見本 あ子') >= 0);
   ok('③-3 書類に1箱入り数が出る（20）', /1箱入り数/.test(String(html)));
   ok('③-4 書類に単価が出る', /単価/.test(String(html)));
   ok('③-5 書類に合計本数が出る', /合計本数/.test(String(html)));
@@ -1159,12 +1159,12 @@ function hacchuushoGyou(payload){
 
       /* B. 「その他」＋自分で入れたPDFだけ（9/22のShopifyの形・今回の穴） */
       const b = { id:'b', yukaKey:'KB', enclosedDoc:'その他 ＋  ＋ ',
-                  otherDocUrl:'https://x/other-b', otherDocName:'#1026児玉恵美子様.pdf' };
+                  otherDocUrl:'https://x/other-b', otherDocName:'#1026見本い子様.pdf' };
       V({});
       ok('⑱-74 その他だけ：まだ貼れていなければ④が押せる', oshiteru(B.nagareCardHtml(b), 'b'));
       ok('⑱-74 その他だけ：④が終わるまで⑤は開かない',       !goAkeru(B.nagareCardHtml(b)));
       ok('⑱-75 その他だけ：札に「まだ発注書に貼れていません」とPDFの名前が出る',
-         /まだ発注書に貼れていません/.test(B.docFudaHtml(b)) && /#1026児玉恵美子様\.pdf/.test(B.docFudaHtml(b)));
+         /まだ発注書に貼れていません/.test(B.docFudaHtml(b)) && /#1026見本い子様\.pdf/.test(B.docFudaHtml(b)));
       vm.runInContext('orders = [' + JSON.stringify(b) + ']; __yobi = [];', _S.ctx);
       await vm.runInContext('docHariZenbu("b")', _S.ctx);
       ok('⑱-76 その他だけ：④を押すと、その他のPDFを貼る係が動く', B.__yobi[0] === 'docHariOther');
@@ -1173,7 +1173,7 @@ function hacchuushoGyou(payload){
          　これでは「貼れていない」と見えて、また押し直すことになります。 */
       ok('⑱-76 その他だけ：貼ったあと、カードを描き直す（「④ いまここ」のまま残さない）',
          B.__yobi.indexOf('renderList') > B.__yobi.indexOf('docHariOther'));
-      V({ KB:[{ '文字':'📄 #1026児玉恵美子様.pdf（ひらく）', 'リンク':'https://x/other-b' }] });
+      V({ KB:[{ '文字':'📄 #1026見本い子様.pdf（ひらく）', 'リンク':'https://x/other-b' }] });
       ok('⑱-77 その他だけ：貼れたら④は✅、⑤で発注書スプシを開ける',
          !oshiteru(B.nagareCardHtml(b), 'b') && goAkeru(B.nagareCardHtml(b)));
       ok('⑱-77 その他だけ：貼れたら札は「📎 添付PDF（その他）」',

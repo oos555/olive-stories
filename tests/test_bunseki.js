@@ -18,5 +18,5 @@ const O=(o)=>Object.assign({id:'x'+Math.random(),status:'shipped',customerType:'
 let r=c.juchuYomu([O({}),O({}),O({status:'held',note:''}),O({status:'cancelled',note:''}),O({customerType:'定価',note:''}),O({client:'test7',note:''}),O({shippedAt:'2026-05-01T00:00:00Z',note:''})],'2026-05-20');
 ok('発送済みのRTだけ・同じ伝票は1回・古い日は数えない',r.length===1);
 ok('本数＝バラ＋箱×入数、日付は日本時間、ジャンルは届け先',r[0][4]===22&&r[0][8]==='2026-12-02'&&r[0][6]==='中華');
-ok('シェフは時期で変わる（ラグーナ）',c.chefN('ラグーナベイコート','2022-05-01')==='野口 将義'&&c.chefN('ラグーナベイコート','2026-05-01')==='奥村 洋隆');
+ok('シェフは時期で変わる（ラグーナ）',(a=>a[0]&&a[1]&&a[0]!==a[1]&&!/（/.test(a.join('')))(['2022-05-01','2026-05-01'].map(d=>c.chefN('ラグーナベイコート',d))));
 console.log(`PASS ${p} / FAIL ${f}`);process.exit(f?1:0);

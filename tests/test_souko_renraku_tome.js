@@ -68,7 +68,7 @@ ok('③止め木は MailApp.sendEmail より【先】にある',
 ok('③倉庫のメールアドレスを1か所に書いてある（OOS_SOUKO_MAIL_LIST）',
    (GAS.match(/var OOS_SOUKO_MAIL_LIST = /g) || []).length === 1);
 ok('③そこに倉庫（オリオサント様）のアドレスが入っている',
-   /OOS_SOUKO_MAIL_LIST = \[[^\]]*reimaria\.oliosanto@gmail\.com/.test(GAS));
+   /OOS_SOUKO_MAIL_LIST = \[[^\]]*oliosanto@gmail\.com/.test(GAS));
 ok('③宛先が倉庫だけだったときは、1通も出さない', sm.indexOf('if(!emails.length) return') >= 0);
 
 /* ── ④ 受注Ａから倉庫へ送る窓口も、止まったと正直に返す ───────── */
@@ -141,7 +141,7 @@ function ugokasuMail(off){
     console, JSON, Object, Array, String, Number, Math, Date, RegExp, Boolean,
     Logger: { log(){} },
     MailApp: { sendEmail(o){ atesaki.push(String(o.to)); } },
-    getNotifyEmails_(){ return ['office@oliveoilstories.net', 'reimaria.oliosanto@gmail.com']; },
+    getNotifyEmails_(){ return ['office@oliveoilstories.net', 'souko@example.com']; },
     oosSoukoTomeLog_(){}
   };
   box.globalThis = box;
@@ -155,14 +155,14 @@ function ugokasuMail(off){
 
 const M1 = ugokasuMail(true);
 ok('⑧【動かす】止めているとき、倉庫のアドレスは宛先に入らない',
-   M1.atesaki.join(',').indexOf('reimaria.oliosanto@gmail.com') < 0,
+   M1.atesaki.join(',').indexOf('souko@example.com') < 0,
    '（宛先：' + M1.atesaki.join(' / ') + '）');
 ok('⑧【動かす】本部（office@）へは今までどおり届く',
    M1.atesaki.length === 1 && M1.atesaki[0].indexOf('office@oliveoilstories.net') >= 0);
 
 const M2 = ugokasuMail(false);
 ok('⑧【動かす】再開（false）にすれば、倉庫のアドレスにも戻る',
-   M2.atesaki.join(',').indexOf('reimaria.oliosanto@gmail.com') >= 0);
+   M2.atesaki.join(',').indexOf('souko@example.com') >= 0);
 
 /* ══════════════════════════════════════════════════════════════════════
    ⑪ 🔵のあと、倉庫へ【一文だけ】まとめて知らせる（2026-09-24 ひろみさん）
@@ -253,7 +253,7 @@ function ugokasuMatome(){
   ok('⑪【動かす】3分後に倉庫へ1通だけ', M.okuri.length === 1 && M.okuri[0][1] === 'Cd300fca34e5ec3331888c9066fa9c747');
   /* ★2026-12-07 ひろみさん決定の形（ゆかちゃんに送った案のとおり） */
   ok('⑪【動かす・2026-12-07】文面：件数・行・お名前・お届け日・ひとこと（赤に戻した行は入らない）＋タブのリンク',
-     M.okuri[0] && M.okuri[0][0] === '📦 発送依頼 2件です。よろしくお願いします。\n\n・2行目　林 様　12/10着\n　📝 リーフレット40枚同梱お願いします\n\n・3行目　サンクチュアリコート高山 様　お届け日の指定なし\n\n「🚚 いま発送する分」タブ：https://docs.google.com/spreadsheets/d/FILEID/edit#gid=777', '（文面：' + (M.okuri[0] && M.okuri[0][0]) + '）');
+     M.okuri[0] && M.okuri[0][0] === '📦 発送依頼 2件です。よろしくお願いします。\n\n・2行目　見本Ｃ 様　12/10着\n　📝 リーフレット40枚同梱お願いします\n\n・3行目　サンクチュアリコート高山 様　お届け日の指定なし\n\n「🚚 いま発送する分」タブ：https://docs.google.com/spreadsheets/d/FILEID/edit#gid=777', '（文面：' + (M.okuri[0] && M.okuri[0][0]) + '）');
   ok('⑪【動かす】知らせた行のAG列は「📨 知らせました（時刻）」', /^📨 知らせました /.test(M.rows[0].ag) && /^📨 知らせました /.test(M.rows[1].ag));
   ok('⑪【動かす】赤に戻した行のAG列の⏳は消える', M.rows[2].ag === '');
   ok('⑪【動かす】知らせた行のA列は「発送してください（LINE通知済）」', M.rows[0].a === '発送してください（LINE通知済）' && M.rows[1].a === '発送してください（LINE通知済）');

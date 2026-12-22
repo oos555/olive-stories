@@ -48,10 +48,10 @@ function eq(name, a, b){ if(a === b){ pass++; } else { fail++; fails.push(name +
   const pan = src.slice(src.indexOf('<div id="panel-partners" class="panel">'), src.indexOf('<div id="partner-contact-list"></div>'));
   eq('② 小口卸取引先のタブに、商品×取引先の卸価格の表が無い（価格リストと二重にしない）', pan.indexOf('<table') < 0 && src.indexOf('renderPartnerMatrix') < 0, true);
   try{
-    const vals = { 'sp-name-a':'葛西さん', 'sp-cat-a':'卸①', 'sp-contact-a':'', 'sp-email-a':'', 'sp-tel-a':'', 'sp-addr-a':'', 'sp-quote-a':'', 'sp-note-a':'', 'sp-start-a':'2024年4月' };
+    const vals = { 'sp-name-a':'見本とさん', 'sp-cat-a':'卸①', 'sp-contact-a':'', 'sp-email-a':'', 'sp-tel-a':'', 'sp-addr-a':'', 'sp-quote-a':'', 'sp-note-a':'', 'sp-start-a':'2024年4月' };
     let commit = 0;
     const box2 = { console, Date, document:{ getElementById: id => (id in vals ? { value: vals[id] } : null) },
-      salesPartners:[{ id:'a', name:'葛西さん' }], commitSalesPartners(){ commit++; }, renderPartnerContacts(){} };
+      salesPartners:[{ id:'a', name:'見本とさん' }], commitSalesPartners(){ commit++; }, renderPartnerContacts(){} };
     vm.createContext(box2);
     vm.runInContext(H.cut(src, 'findSalesPartner') + '\n' + H.cut(src, 'savePartner'), box2);
     box2.savePartner('a');
