@@ -231,31 +231,7 @@ async function atelierKagi(){
       eq('⑪ 玄関の社長の鍵：' + mei + '、半角の大文字でサーバーへ届く', okutta, KAGI);
     }catch(e){ fail++; fails.push('⑪ 玄関の社長の鍵を動かせませんでした：' + e.message); }
   }
-  /* マーケの鍵：全角で開く／サーバーが混んでいるときに「違います」と言わない・鍵を消さない */
-  {
-    const ms = H.read('eigyo/marketing.html');
-    async function mk(pw, kotae){
-      const store = { oos_unlock_secret: JSON.stringify({ p:KAGI }) };
-      const els = { 'pw-input':{ value:pw }, 'pw-err':{ textContent:'', style:{} }, 'lock':{ style:{} } };
-      const box = { JSON, String, Promise, console, MAIN_GAS_URL:'x',
-        document:{ getElementById:(id)=>els[id] },
-        localStorage:{ setItem(k, v){ store[k] = v; }, getItem(k){ return store[k] || null; }, removeItem(k){ delete store[k]; } },
-        fetch: async (u, opt)=>{ const b = JSON.parse(opt.body); return { json: async ()=>(kotae || (b.password === KAGI ? {status:'ok'} : {status:'error', message:'パスワードが違います'})) }; } };
-      vm.createContext(box);
-      vm.runInContext(H.cut(ms, 'oosPwSoroe') + '\n' + H.cut(ms, 'oosMarkUnlocked') + '\n' + H.cut(ms, 'oosClearUnlock') + '\n' + H.cut(ms, 'checkPw'), box);
-      await box.checkPw(false);
-      return { err: els['pw-err'].textContent, lock: els['lock'].style.display, kagi: store.oos_unlock_secret };
-    }
-    try{
-      const a = await mk('ＳＥＣＲＥＴ４５６');
-      eq('⑪ マーケ：全角で打っても開く', a.lock, 'none');
-      const b = await mk('chigau');
-      eq('⑪ マーケ：本当に違うときは「違います」', /パスワードが違います/.test(b.err), true);
-      const c = await mk(KAGI, { status:'error', message:'サーバーが混雑しています' });
-      eq('⑪ マーケ：サーバーが混んでいるときは「違います」と言わない', /違います/.test(c.err), false);
-      eq('⑪ マーケ：サーバーが混んでいるときは、保存してある鍵を消さない', !!c.kagi, true);
-    }catch(e){ fail++; fails.push('⑪ マーケの鍵を動かせませんでした：' + e.message); }
-  }
+  /* ★2026-12-23 マーケＨは消したので、マーケの鍵の見張りも外しました */
 }
 
 /* ══════ ⑫ 倉庫Ｄはお休み中＝開いても何も読みに行かない（2026-09-25 ひろみさん「切っておいていい。重たくならないように」）══════ */
@@ -388,7 +364,7 @@ async function kagiTashikameTest(){
 /* ══════ ⑯ 鍵を消したら「どこで・いつ」を残し、玄関の枠に出す（2026-09-28 ひろみさん「また社長の部屋が入れない。なんで」）══════ */
 function kagiKirokuTest(){
   const path = require('path');
-  for (const [file, mei] of [['home.html','玄関'], ['hiromi.html','ひろみメモ'], ['import.html','輸入・原価'], ['eigyo/marketing.html','マーケ'], ['eigyo/documents.html','書類']]) {
+  for (const [file, mei] of [['home.html','玄関'], ['hiromi.html','ひろみメモ'], ['import.html','輸入・原価']]) {
     const hs = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     const store = { oos_unlock_secret: '{"p":"A"}' };
     const box = { JSON, Date, localStorage:{ getItem:(k)=>(k in store ? store[k] : null), setItem:(k,v)=>{ store[k]=v; }, removeItem:(k)=>{ delete store[k]; } } };
