@@ -503,7 +503,7 @@ body{background:#fff}
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-22-05">
+<meta name="oos-version" content="2026-12-23-01">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -3316,7 +3316,16 @@ function pkgBlockHtml(id){
             'style="background:#0c447c;color:#fff;border:none;font-size:12.5px;padding:7px 12px">📎 この書類のPDFを入れる</button>'+
           '<span data-role="otherPdfName" style="margin-left:8px;font-size:12.5px;font-weight:700;color:#166534"></span>'+
           '<input type="file" accept=".pdf" data-role="otherPdfFile" style="display:none" onchange="otherPdfHairu(this)">'+
-          '<div style="font-size:11.5px;color:#8a857a;margin-top:3px">入れたPDFは、④で発注書のV列に貼ります（V列は2つまで）。</div>'+
+          /* ★2026-12-23 2枚目のPDF（ゆかちゃんの依頼・ひろみさん「請求書が2枚入るようにしてください」）。
+             　1つの注文で請求書を2枚に分けるときに使います。★この口を消さないでください。 */
+          '<div style="margin-top:6px">'+
+            '<button type="button" class="btn-sm" data-role="otherPdfBtn2" onclick="otherPdfErabu(this,2)" '+
+              'style="background:#fff;color:#0c447c;border:1.5px solid #0c447c;font-size:12.5px;padding:7px 12px">📎 2枚目のPDFを入れる</button>'+
+            '<span data-role="otherPdfName2" style="margin-left:8px;font-size:12.5px;font-weight:700;color:#166534"></span>'+
+            '<button type="button" class="btn-sm" data-role="otherPdfHazusu2" onclick="otherPdfHazusu2(this)" style="display:none;margin-left:8px;font-size:12px;padding:5px 10px">2枚目を外す</button>'+
+            '<input type="file" accept=".pdf" data-role="otherPdfFile2" style="display:none" onchange="otherPdfHairu(this,2)">'+
+          '</div>'+
+          '<div style="font-size:11.5px;color:#8a857a;margin-top:3px">入れたPDFは、④で発注書のV列に貼ります（V列は2つまで）。<br>PDFを2枚入れるときは、上の「納品書兼請求書」などは外してください（3つになって入りきらないため）。</div>'+
         '</div>'+
       '</div>'+
       '<div class="pkg-hint" style="margin-top:5px">入れるものを押してください（いくつでもOK／1つも押さなければ「同梱書類なし」）</div>'+
@@ -3625,16 +3634,26 @@ function pkgSyncNoshi(card){
    ・登録すると注文に付き、④で発注書のV列に貼ります
    ★黙って終わらせないでください。失敗したら、そのまま画面に出します。
    ══════════════════════════════════════════════════════════════════════ */
-function otherPdfErabu(btn){
+/* ★2026-12-23 mai=2 なら【2枚目】の口。1枚目の動きは今までどおりです */
+function otherPdfErabu(btn, mai){
   var card = btn.closest('.recipient-card'); if(!card) return;
-  var f = card.querySelector('[data-role=otherPdfFile]'); if(f) f.click();
+  var f = card.querySelector('[data-role=otherPdfFile' + (mai === 2 ? '2' : '') + ']'); if(f) f.click();
 }
-async function otherPdfHairu(input){
+/* 2枚目を外す（まちがえて入れたとき。ドライブのファイルは消しません） */
+function otherPdfHazusu2(btn){
+  var card = btn.closest('.recipient-card'); if(!card) return;
+  delete card.dataset.otherPdfUrl2; delete card.dataset.otherPdfName2;
+  var na = card.querySelector('[data-role=otherPdfName2]'); if(na) na.textContent = '';
+  var f = card.querySelector('[data-role=otherPdfFile2]'); if(f) f.value = '';
+  btn.style.display = 'none';
+}
+async function otherPdfHairu(input, mai){
+  var ban = (mai === 2 ? '2' : '');
   var card = input.closest('.recipient-card'); if(!card) return;
   var file = input.files && input.files[0]; if(!file) return;
   if(!/pdf/i.test(file.type || '') && !/\.pdf$/i.test(file.name || '')){ alert('PDFファイルを入れてください。'); return; }
-  var na = card.querySelector('[data-role=otherPdfName]');
-  var bt = card.querySelector('[data-role=otherPdfBtn]');
+  var na = card.querySelector('[data-role=otherPdfName' + ban + ']');
+  var bt = card.querySelector('[data-role=otherPdfBtn' + ban + ']');
   if(bt){ bt.disabled = true; bt.textContent = '📤 保存しています…'; }
   try{
     var b64 = await new Promise(function(kanryo, shippai){
@@ -3653,14 +3672,38 @@ async function otherPdfHairu(input){
       body: JSON.stringify({ action:'saveExtraDoc', base64:b64, filename:(file.name || 'その他の書類.pdf') }) });
     var d = await res.json();
     if(!d || d.status !== 'ok' || !d.url) throw new Error((d && d.message) || 'ドライブに保存できませんでした');
-    card.dataset.otherPdfUrl  = d.url;
-    card.dataset.otherPdfName = d.name || file.name || 'その他の書類.pdf';
-    if(na) na.textContent = '📄 ' + card.dataset.otherPdfName + '（入りました）';
+    card.dataset['otherPdfUrl' + ban]  = d.url;
+    card.dataset['otherPdfName' + ban] = d.name || file.name || 'その他の書類.pdf';
+    if(na) na.textContent = '📄 ' + card.dataset['otherPdfName' + ban] + '（入りました）';
+    var hz = ban ? card.querySelector('[data-role=otherPdfHazusu2]') : null; if(hz) hz.style.display = '';
   }catch(e){
     alert('PDFを入れられませんでした：' + ((e && e.message) || e));
     if(na) na.textContent = '';
   }
-  if(bt){ bt.disabled = false; bt.textContent = '📎 この書類のPDFを入れる'; }
+  if(bt){ bt.disabled = false; bt.textContent = ban ? '📎 2枚目のPDFを入れる' : '📎 この書類のPDFを入れる'; }
+}
+/* 📎 この注文に人が入れたPDFの一覧（0〜2枚）　★2026-12-23
+   　1枚目＝otherDocUrl／otherDocName（今までどおり）
+   　2枚目＝pkg.otherDoc2（{url,name}）。
+   　　GAS（拡張データJSON）は決まった項目だけを保存します。新しい名前の項目を注文に直に足すと、
+   　　保存のときに消えるので、もともと丸ごと保存される pkg の中に入れています。
+   ★何枚あるかは、かならずここに聞いてください。書き写さないこと。 */
+function docOthers(o){
+  var out = [];
+  if(o && o.otherDocUrl) out.push({ url:o.otherDocUrl, name:o.otherDocName || 'その他の書類' });
+  var ni = o && o.pkg && o.pkg.otherDoc2;
+  if(ni && ni.url) out.push({ url:ni.url, name:ni.name || 'その他の書類（2枚目）' });
+  return out;
+}
+/* 届け先カードに入っているPDFを、1枚目・2枚目の順で返す。
+   ・2枚目だけ入っているときは、1枚目として扱います
+   ・同じ名前だと発注書で1つにまとめられてしまうので、2枚目の名前を変えます */
+function otherPdfAtsumeru(card){
+  var d = (card && card.dataset) || {}, list = [];
+  if(d.otherPdfUrl)  list.push({ url:d.otherPdfUrl,  name:d.otherPdfName  || 'その他の書類.pdf' });
+  if(d.otherPdfUrl2) list.push({ url:d.otherPdfUrl2, name:d.otherPdfName2 || 'その他の書類.pdf' });
+  if(list.length === 2 && list[0].name === list[1].name) list[1].name = list[1].name.replace(/(\.pdf)?$/i, '（2枚目）$1');
+  return list;
 }
 function encTog(el){
   el.classList.toggle('on');
@@ -4964,14 +5007,15 @@ function collectRecipients(){
         giftBox:   pkgValOf(card, 'gbox', '化粧箱に入れる'),
         wrap:      pkgValOf(card, 'wrap', '包む'),
         ribbon:    pkgValOf(card, 'ribbon', 'かける'),
-        noshiSide: pkgValOf(card, 'noshiSide', 'なし')
+        noshiSide: pkgValOf(card, 'noshiSide', 'なし'),
+        otherDoc2: otherPdfAtsumeru(card)[1] || undefined   /* ★2026-12-23 2枚目のPDF（ある時だけ） */
       },
       recycle: (pkgKindOf(card)==='normal' && pkgValOf(card,'box','')!=='新しい箱で'),
       enclosedDoc: collectEnclosedDoc(card),
       includePamphlet: collectPamphlet(card),
       /* ★2026-09-13 「その他（自分で書く）」で入れたPDF（ある時だけ） */
-      otherDocUrl: (card.dataset && card.dataset.otherPdfUrl) || '',
-      otherDocName: (card.dataset && card.dataset.otherPdfName) || '',
+      otherDocUrl: (otherPdfAtsumeru(card)[0] || {}).url || '',
+      otherDocName: (otherPdfAtsumeru(card)[0] || {}).name || '',
       senderNameOverride: card.querySelector('[data-role=senderName]').value,
       senderZipOverride: card.querySelector('[data-role=senderZipOv]').value,
       senderTelOverride: card.querySelector('[data-role=senderTelOv]').value,
@@ -5339,6 +5383,17 @@ function previewOrder(){
         var _b = document.getElementById('o-bank'); if(_b){ _b.focus(); _b.scrollIntoView({behavior:'smooth', block:'center'}); }
         return;
       }
+    }
+    /* ★2026-12-23 PDFを2枚入れたのに、自動で作る書類も選んでいると3つになり、
+       　発注書のV列（2つまで）に入りきりません。登録の前にここで止めます。 */
+    var _ooi = list.filter(function(o){
+      return docOthers(o).length === 2 && typeof OOS_NOUHIN !== 'undefined' && (OOS_NOUHIN.shoruiList(o) || []).length > 0;
+    });
+    if(_ooi.length){
+      alert('📎 発注書に貼れる書類は【2つまで】です。\n\n'
+        + _ooi.map(function(o){ return '　・' + (o.recipientName || o.client || '') + ' 様：入れたPDF2枚 ＋ ' + OOS_NOUHIN.shoruiList(o).join(' ＋ '); }).join('\n')
+        + '\n\n「同梱する書類」で、自動で作るほうを外してください（「その他」は残します）。');
+      return;
     }
     /* ══════════════════════════════════════════════════════════════
        ★2026-09-13 ひろみさん指示：
@@ -9492,7 +9547,7 @@ var juchuMaeChk = false;      /* ☑ */
 var juchuIkkiChu = false;
 var juchuMaeListRef = null;
 function juchuMaeMitaKa(q){
-  return q.other ? docKakuninKa(q.o, '__other__') : docKakuninKa(q.o, q.mei);
+  return q.other ? docKakuninKa(q.o, '__other__' + (q.n || '')) : docKakuninKa(q.o, q.mei);
 }
 function juchuMaeRender(){
   var box = document.getElementById('nagare-mae'); if(!box) return;
@@ -9504,7 +9559,7 @@ function juchuMaeRender(){
     if(typeof OOS_NOUHIN !== 'undefined'){
       (OOS_NOUHIN.shoruiList(o) || []).forEach(function(mei){ juchuMaeKumi.push({ o:o, mei:mei }); });
     }
-    if(o.otherDocUrl) juchuMaeKumi.push({ o:o, other:true });
+    docOthers(o).forEach(function(d, n){ juchuMaeKumi.push({ o:o, other:true, n:n, url:d.url, name:d.name }); });
   });
   var zenbuMita = juchuMaeKumi.every(juchuMaeMitaKa);
   if(!zenbuMita) juchuMaeChk = false;
@@ -9513,7 +9568,7 @@ function juchuMaeRender(){
     juchuMaeKumi.forEach(function(q, i){
       if(q.other){
         h += '<button type="button" onclick="juchuPdfHiraku(' + i + ')" style="width:100%;background:#fff;border:2px solid #2563eb;border-radius:10px;color:#1f4a6d;font-weight:800;font-size:15px;padding:11px 12px;cursor:pointer;margin-bottom:6px">'
-           + '📎 その他のPDF（' + esc(q.o.otherDocName || 'その他の書類') + '）を開いて確認する</button>';
+           + '📎 その他のPDF（' + esc(q.name) + '）を開いて確認する</button>';
       } else {
         h += '<button type="button" onclick="juchuPdfHiraku(' + i + ')" style="width:100%;background:#2563eb;border:1px solid #2563eb;border-radius:10px;color:#fff;font-weight:800;font-size:15px;padding:12px;cursor:pointer;margin-bottom:6px">'
            + '🖨️ ' + esc(q.mei) + 'をPDFで取り出す（確認・印刷・保存）</button>';
@@ -9546,8 +9601,8 @@ async function juchuPdfHiraku(i){
   var q = juchuMaeKumi[i]; if(!q) return;
   var o = q.o;
   if(q.other){
-    if(o.otherDocUrl) window.open(o.otherDocUrl, '_blank');
-    docKakuninSuru(o, '__other__');
+    if(q.url) window.open(q.url, '_blank');
+    docKakuninSuru(o, '__other__' + (q.n || ''));
     juchuMaeRender();
     return;
   }
@@ -9622,7 +9677,8 @@ function juchuIkkiKekka(toroku, dame, num){
     var nm = [];
     toroku.forEach(function(o){
       (OOS_NOUHIN.shoruiList(o) || []).forEach(function(m){ if(nm.indexOf('📄 ' + m) < 0) nm.push('📄 ' + m); });
-      if(o.otherDocUrl && nm.indexOf('📎 その他のPDF') < 0) nm.push('📎 その他のPDF');
+      var _ot = docOthers(o).length ? ('📎 その他のPDF' + (docOthers(o).length === 2 ? '2枚' : '')) : '';
+      if(_ot && nm.indexOf(_ot) < 0) nm.push(_ot);
     });
     juchuIkkiSay('ok', '✅ 登録しました　<b>' + num + '</b>'
       + (nm.length ? '<div style="font-weight:600;margin-top:3px">発注書に送り、' + nm.join(' と ') + ' を貼りました（発注書を読み直して確かめました）。</div>' : ''));
@@ -9784,6 +9840,7 @@ function noshipShirushi(list){
     o.leadType = 'normal'; o.leadDate = ''; o.delivTime = ''; o.note = ''; o.noshi = null;
     /* 隠した欄（ギフト）が前の入力のまま残っていても、ギフトの扱いにしない */
     o.pkg = Object.assign({}, o.pkg || {}, { kind:'normal' });
+    delete o.pkg.otherDoc2;   /* ★2026-12-23 1枚目（otherDocUrl）を空にするのと同じ */
   });
   return list;
 }
@@ -10247,11 +10304,11 @@ function nagareCardHtml(o){
     }
   });
   /* ★2026-09-13 「その他（自分で書く）」で入れたPDF（ある時だけ） */
-  if(o.otherDocUrl){
-    app += docOtherHattaKa(o)
-      ? nagareSt('st-done', '✅', '添付書類（その他）　' + esc(o.otherDocName || 'その他の書類'), '発注書に貼りました', '')
-      : nagareSt('st-yet', '📎', '添付書類（その他）　' + esc(o.otherDocName || 'その他の書類'), '④でいっしょに貼ります', '');
-  }
+  docOthers(o).forEach(function(d){
+    app += docLinkHattaKa(o, d.url)
+      ? nagareSt('st-done', '✅', '添付書類（その他）　' + esc(d.name), '発注書に貼りました', '')
+      : nagareSt('st-yet', '📎', '添付書類（その他）　' + esc(d.name), '④でいっしょに貼ります', '');
+  });
   app += nagareSt('st-done', '✅', '受注一覧に登録する', '受注一覧と発注書スプシに入りました', '');
   var zenbuHatta = docZenbuHattaKa(o);
   var zenbuMita = meis.every(function(m){ return docHareteruKa(o, m) || docKakuninKa(o, m); });
@@ -10267,7 +10324,7 @@ function nagareCardHtml(o){
      見張り：tests/test_ikisaki.js ⑱-70〜79（本物のカードを描いて確かめます）
      ══════════════════════════════════════════════════════════════════ */
   var otherNokori = !docOtherHattaKa(o);
-  var kazu = meis.length + (o.otherDocUrl ? 1 : 0);
+  var kazu = meis.length + docOthers(o).length;
   if((!meis.length && !otherNokori) || zenbuHatta){
     app += nagareSt('st-done', '✅', 'PDFをスプシに貼り、発注書に情報を流す',
       (kazu ? '発注書のV列に貼りました' : '金額の載る書類はありません'), '');
@@ -10307,11 +10364,15 @@ var DOC_MARU = ['①','②','③','④','⑤'];
    ・入れていなければ true（貼るものが無いので、終わっているのと同じ）
    ・リンクそのもので見ます（名前は人がつけるので変わることがあるため） */
 function docOtherHattaKa(o){
-  if(!o || !o.otherDocUrl) return true;
-  if(!docVretsu || !o.yukaKey) return false;
+  /* ★2026-12-23 2枚入れた注文は、【2枚とも】貼れて初めて「貼れた」です */
+  return docOthers(o).every(function(d){ return docLinkHattaKa(o, d.url); });
+}
+/* このリンクが、この注文のV列に入っているか */
+function docLinkHattaKa(o, url){
+  if(!docVretsu || !o || !o.yukaKey) return false;
   var list = docVretsu[String(o.yukaKey)] || [];
   for(var i = 0; i < list.length; i++){
-    if(String(list[i]['リンク'] || '') === String(o.otherDocUrl)) return true;
+    if(String(list[i]['リンク'] || '') === String(url)) return true;
   }
   return false;
 }
@@ -10333,7 +10394,7 @@ function docFudaHtml(o, torikeshi){
      　貼れていなければ ⚠、貼れたら 📎 を出します（前は「書類はありません」だけで、
      　貼れていないことに気づけませんでした）。 */
   if(!meis.length && o.otherDocUrl){
-    var _onm = esc(o.otherDocName || 'その他の書類');
+    var _onm = docOthers(o).map(function(d){ return esc(d.name); }).join('・');
     if(!docVretsu){
       return '<div class="rk-doc" style="margin-top:6px;font-size:12.5px;background:#f6f5f1;'
            + 'border:1px solid #cfc9ba;border-radius:7px;padding:5px 10px;color:#57534e">'
@@ -10342,8 +10403,8 @@ function docFudaHtml(o, torikeshi){
     var _oriyuu = o.nouhinDocNg
       ? '<div style="font-size:12px;color:#a32d2d;font-weight:700;margin-top:4px">⚠ 理由：' + esc(o.nouhinDocNg) + '</div>' : '';
     if(docOtherHattaKa(o)){
-      return '<div style="margin-top:4px;font-size:12.5px"><a href="' + esc(o.otherDocUrl)
-           + '" target="_blank" style="color:#0c447c;text-decoration:none">📎 添付PDF（その他）　' + _onm + '</a></div>';
+      return '<div style="margin-top:4px;font-size:12.5px">' + docOthers(o).map(function(d){ return '<a href="' + esc(d.url)
+           + '" target="_blank" style="color:#0c447c;text-decoration:none">📎 添付PDF（その他）　' + esc(d.name) + '</a>'; }).join('　') + '</div>';
     }
     return '<div class="rk-doc" style="margin-top:6px;font-size:12.5px;color:#a32d2d;font-weight:700;background:#fdeaea;'
          + 'border:1px solid #e0a3a1;border-radius:7px;padding:5px 10px">'
@@ -10376,10 +10437,11 @@ function docFudaHtml(o, torikeshi){
             + '📎 添付PDF' + maru + '　' + esc(nm) + '</a>');
   });
   /* ★2026-09-13 「その他（自分で書く）」で入れたPDFも、貼れていたら📎で出します */
-  if(o.otherDocUrl && docOtherHattaKa(o)){
-    hatta.push('<a href="' + esc(o.otherDocUrl) + '" target="_blank" style="color:#0c447c;text-decoration:none">'
-            + '📎 添付PDF（その他）　' + esc(o.otherDocName || 'その他の書類') + '</a>');
-  }
+  docOthers(o).forEach(function(d){
+    if(!docLinkHattaKa(o, d.url)) return;
+    hatta.push('<a href="' + esc(d.url) + '" target="_blank" style="color:#0c447c;text-decoration:none">'
+            + '📎 添付PDF（その他）　' + esc(d.name) + '</a>');
+  });
   var sumiGyou = hatta.length
     ? '<div style="margin-top:4px;font-size:12.5px">' + hatta.join('　') + '</div>'
     : '';
@@ -10807,8 +10869,8 @@ async function docHariZenbu(id){
        見張り：tests/test_ikisaki.js ⑱-76 */
     if(typeof renderList === 'function') renderList();
     if(typeof showSyncStatus === 'function'){
-      if(docOtherHattaKa(o)) showSyncStatus('📌 発注書に貼りました（' + (o.otherDocName || 'その他の書類') + '）');
-      else showSyncStatus('⚠ 貼れませんでした（' + (o.otherDocName || 'その他の書類') + '）。カードに理由が出ています。', true);
+      if(docOtherHattaKa(o)) showSyncStatus('📌 発注書に貼りました（' + docOthers(o).map(function(d){ return d.name; }).join('・') + '）');
+      else showSyncStatus('⚠ 貼れませんでした（' + docOthers(o).filter(function(d){ return !docLinkHattaKa(o, d.url); }).map(function(d){ return d.name; }).join('・') + '）。カードに理由が出ています。', true);
     }
   }
 }
@@ -10826,13 +10888,17 @@ async function docHariOther(o){
     return;
   }
   try{
-    var r = await fetch(GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action:'yukaSetDocLinks', payload:{ key: o.yukaKey,
-        docs: [{ name: '📄 ' + (o.otherDocName || 'その他の書類') + '（ひらく）', url: o.otherDocUrl }] }}) });
-    var d = await r.json();
-    if(!d || d.status !== 'ok'){
-      o.nouhinDocNg = 'その他の書類を貼れませんでした：' + ((d && d.message) || '不明');
-      if(typeof syncOrdersToGAS === 'function') syncOrdersToGAS([o]);
+    /* ★2026-12-23 2枚あるときは1枚ずつ順番に貼ります（もう貼れているものは飛ばします） */
+    var nokori = docOthers(o).filter(function(x){ return !docLinkHattaKa(o, x.url); });
+    for(var i = 0; i < nokori.length; i++){
+      var r = await fetch(GAS_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify({ action:'yukaSetDocLinks', payload:{ key: o.yukaKey,
+          docs: [{ name: '📄 ' + nokori[i].name + '（ひらく）', url: nokori[i].url }] }}) });
+      var d = await r.json();
+      if(!d || d.status !== 'ok'){
+        o.nouhinDocNg = 'その他の書類（' + nokori[i].name + '）を貼れませんでした：' + ((d && d.message) || '不明');
+        if(typeof syncOrdersToGAS === 'function') syncOrdersToGAS([o]);
+      }
     }
     try{ await docVretsuYomu(true); }catch(e){ if(typeof oosShippai === 'function') oosShippai('発注書を読み直すところ', e); }
   }catch(e){

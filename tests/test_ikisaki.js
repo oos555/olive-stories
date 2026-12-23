@@ -1128,7 +1128,7 @@ function hacchuushoGyou(payload){
       const _S = H.makeSandbox({});
       let _ug = true;
       ['esc','nagareSt','nagareNokori','nagareWaku','nagareCardHtml','docHareteruKa',
-       'docKakuninKa','docKakuninSuru','docOtherHattaKa','docZenbuHattaKa','docFudaHtml','docHariZenbu'
+       'docKakuninKa','docKakuninSuru','docOthers','docLinkHattaKa','docOtherHattaKa','docZenbuHattaKa','docFudaHtml','docHariZenbu'
       ].forEach(function(n){ try { vm.runInContext(H.cut(idx, n), _S.ctx); } catch (e) { _ug = false; } });
       try {
         vm.runInContext('var docVretsu = {}; var docKakuninMap = {}; var DOC_MARU = ["①","②","③","④","⑤"];'
@@ -1186,6 +1186,18 @@ function hacchuushoGyou(payload){
       V({ KC:[{ '文字':nouLbl, 'リンク':'https://x/c' }] });
       ok('⑱-78 納品書＋その他：その他が残っていれば④はまだ押せる', oshiteru(B.nagareCardHtml(c), 'c'));
 
+      /* C2. その他のPDFが2枚（★2026-12-23 ゆかちゃんの依頼・ひろみさん「請求書が2枚入るようにしてください」） */
+      const c2 = { id:'c2', yukaKey:'KC2', enclosedDoc:'その他', otherDocUrl:'https://x/s1', otherDocName:'請求書1.pdf',
+                   pkg:{ kind:'normal', otherDoc2:{ url:'https://x/s2', name:'請求書2.pdf' } } };
+      V({});
+      ok('⑱-78b PDF2枚：カードに2枚とも出て、④は「2枚とも」', /請求書1\.pdf/.test(B.nagareCardHtml(c2)) && /請求書2\.pdf/.test(B.nagareCardHtml(c2)) && /押すと2枚とも/.test(B.nagareCardHtml(c2)));
+      V({ KC2:[{ '文字':'x', 'リンク':'https://x/s1' }] });
+      ok('⑱-78b PDF2枚：1枚しか貼れていなければ、終わりにしない（④が押せる・⑤は開かない）',
+         oshiteru(B.nagareCardHtml(c2), 'c2') && !goAkeru(B.nagareCardHtml(c2)) && /まだ発注書に貼れていません/.test(B.docFudaHtml(c2)));
+      V({ KC2:[{ '文字':'x', 'リンク':'https://x/s1' }, { '文字':'y', 'リンク':'https://x/s2' }] });
+      ok('⑱-78b PDF2枚：2枚とも貼れたら④は✅、⑤が開く', !oshiteru(B.nagareCardHtml(c2), 'c2') && goAkeru(B.nagareCardHtml(c2)));
+      ok('⑱-78b 2枚目は pkg の中（注文に直に足すとGASの保存で消える）', /pkg\.otherDoc2/.test(H.cut(idx, 'docOthers')));
+
       /* D. 書類なし */
       const d = { id:'d', yukaKey:'KD', enclosedDoc:'なし' };
       V({});
@@ -1210,7 +1222,7 @@ function hacchuushoGyou(payload){
                     body:{ appendChild(){}, removeChild(){} } };
       const _S = H.makeSandbox({ document: doc, alert(){}, open(u){ kiroku.open.push(u); } });
       let _ug = true;
-      ['esc','docKakuninKa','docKakuninSuru','docHareteruKa','docOtherHattaKa','docZenbuHattaKa','rtKubunKa','rtDenpyoOrderKa',
+      ['esc','docKakuninKa','docKakuninSuru','docHareteruKa','docOthers','docLinkHattaKa','docOtherHattaKa','docZenbuHattaKa','rtKubunKa','rtDenpyoOrderKa',
        'nagareSt','nagareNokori','nagareWaku','nagareMaeRender',
        'juchuMaeMitaKa','juchuMaeRender','juchuKakuninChk','juchuPdfHiraku','juchuIkkiSay','juchuIkkiIma',
        'juchuIkkiHaru','juchuIkkiKekka','juchuIkkiGo','juchuIkkiRock_','juchuMaeRender0_','zaikoYomiNaosu'
