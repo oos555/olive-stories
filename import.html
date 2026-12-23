@@ -7,7 +7,7 @@
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-22-02">
+<meta name="oos-version" content="2026-12-23-01">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -443,7 +443,7 @@ tr:last-child td{border-bottom:none}
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
         <span style="font-size:12px;color:#57534e">まとめて入れる：</span>
-        <label style="font-size:12px">賞味期限 <input id="prep-bulk-exp" value="2027.11.11" style="width:95px;padding:4px 6px;border:1px solid #d8cfc4;border-radius:5px"><span style="font-size:10.5px;color:#8a7a5a;margin-left:4px">入力は 年.月.日／農園表は 日.月.年で出ます</span></label>
+        <label style="font-size:12px">賞味期限 <input id="prep-bulk-exp" value="" style="width:95px;padding:4px 6px;border:1px solid #d8cfc4;border-radius:5px"><span style="font-size:10.5px;color:#8a7a5a;margin-left:4px">入力は 年.月.日／農園表は 日.月.年で出ます</span></label>
         <button class="btn-sm" onclick="prepBulk('exp',document.getElementById('prep-bulk-exp').value)">全部に</button>
         <label style="font-size:12px">言語 <select id="prep-bulk-lang" style="padding:4px;border:1px solid #d8cfc4;border-radius:5px"><option value="Japanese">日本語</option><option value="Turkish">トルコ語</option><option value="English">英語</option></select></label>
         <button class="btn-sm" onclick="prepBulk('lblLang',document.getElementById('prep-bulk-lang').value)">全部に</button>
@@ -4582,6 +4582,7 @@ async function prepGasLoad(){
     else { prepGasStatus('⚠️ 共有読込に失敗（端末の保存を使用）','#b06a1a'); }
   }catch(e){ prepGasStatus('⚠️ 通信できません（端末の保存を使用）','#b06a1a'); }
   prepGasReady=true; prepRender();
+  prepExpFetch();   /* ★2026-12-23 ザクロソースの賞味期限を統合マスタNから読む（読むだけ） */
 }
 
 /* 英語オーダー表（農園向け・上の数字から自動生成） */
@@ -4601,7 +4602,35 @@ function prepOrderRows(){ return prepCalc().filter(function(r){return r.finalN>0
 function prepSetNoFarm(id,on){ var p=prepFind(id); if(p){ p.noFarm=!!on; } prepSaveLocal(); if(typeof prepGasSaveSoon==='function') prepGasSaveSoon(); prepRender(); }
 function prepSetTableMemo(v){ prepTableMemo=(v==null?'':v); prepSaveLocal(); if(typeof prepGasSaveSoon==='function') prepGasSaveSoon(); }
 function prepRenderTableMemo(){ var el=document.getElementById('prep-table-memo'); if(el && document.activeElement!==el && el.value!==(prepTableMemo||'')){ el.value=prepTableMemo||''; } }
-function prepExpOf(p){ return (p.exp!=null&&p.exp!=='')?p.exp:'2027.11.11'; }
+/* ★2026-12-23 賞味期限が空欄の商品に、書きっぱなしの「2027.11.11」が黙って入っていた。
+   ひろみさん「メメジックが2027年になってる。2028に直して」「ザクロソースは統合マスターを見ればわかる」「なぜこうなったのかも調べてから直して」
+   今の作り：手で入れた日付がいちばん強い。空欄のときだけ、
+   　・オイルなど＝ひろみさんのルール「毎年11月11日で固定・新油の年の2年後」から計算（11月・12月は2年後、1〜10月は翌年の 11.11）
+   　・ザクロソース（品番 ETC…）＝統合マスタNの現ロットの賞味期限（読めないときは空欄のまま。まちがった日付は入れない）
+   年を直接書かない。★戻さないでください */
+var prepExpLots=[];   /* 統合マスタNの在庫ロット（読むだけ） */
+function prepExpKihon(d){ d=d||new Date(); return (d.getFullYear()+((d.getMonth()+1)>=11?2:1))+'.11.11'; }
+function prepExpOf(p){
+  if(p.exp!=null&&p.exp!=='') return p.exp;
+  if(/^ETC/.test(String(p.sku||''))) return prepExpFromLots(prepExpLots,(typeof OOS_PRODUCTS!=='undefined')?OOS_PRODUCTS:[])[p.sku]||'';
+  return prepExpKihon();
+}
+function prepExpNum(v){ var n=String(v==null?'':v).match(/\d+/g); return (n&&n.length>=3&&n[0].length===4)?(+n[0]*10000+ +n[1]*100+ +n[2]):0; }
+function prepExpFromLots(lots,products){
+  var sku={}, out={}, best={};
+  (products||[]).forEach(function(m){ if(m&&m.id!=null&&/^ETC/.test(String(m.sku||''))) sku[String(m.id)]=String(m.sku).trim(); });
+  (lots||[]).forEach(function(l){
+    var k=l&&sku[String(l.pid)]; if(!k||String(l.status)!=='new') return;
+    var v=l.expiry||l.exp||'', n=prepExpNum(v); if(n&&n>(best[k]||0)){ best[k]=n; out[k]=String(v); }
+  });
+  return out;
+}
+function prepExpFetch(){
+  if(typeof GAS_URL==='undefined') return;
+  fetch(GAS_URL+'?action=loadAllData&only=lots').then(function(r){ return r.json(); }).then(function(d){
+    if(d&&d.status==='ok'&&d.data&&d.data.lots){ prepExpLots=d.data.lots; prepRenderOrderEN(); }
+  }).catch(function(){});
+}
 /* 賞味期限を「農園向け＝日.月.年」の並びに直す。入力が 年.月.日 でも 日.月.年 でも受け取り、
    区切り（. / - 年月日 空白）は問わない。日付として読めないものはそのまま返す（壊さない）。 */
 function prepExpOverseas(v){
@@ -5159,6 +5188,7 @@ function prepDeleteHistory(id){
 }
 function prepRenderOrderEN(){
   var box=document.getElementById('prep-order-en'); if(!box) return;
+  var be=document.getElementById('prep-bulk-exp'); if(be && !be.value) be.value=prepExpKihon();   /* ★2026-12-23 「まとめて入れる」の初めの日付も同じルール */
   var fe=document.getElementById('prep-folder-en'); if(fe){ fe.innerHTML = prepFolderUrl ? ('🔗 <strong>農園共有フォルダ（裏ラベル画像）</strong>: <a href="'+prepAttr(prepFolderUrl)+'" target="_blank">'+prepAttr(prepFolderUrl)+'</a>') : '<span style="color:#999">農園共有フォルダは未設定です（上の日本語側「農園共有フォルダ」で設定するとここにコピーされます）</span>'; }
   var rows=prepOrderRows();
   var IMP='background:#fce3b4;font-weight:800;color:#7a2f00;';

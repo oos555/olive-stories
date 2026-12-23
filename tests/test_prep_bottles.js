@@ -18,6 +18,7 @@ code += slice('function prepSetHowMode(', '/* ===== 保存：この端末');
 code += slice('var PREP_LS_KEY=', 'function prepSaveLocal(){');
 code += slice('function prepClearForNext(){', 'function prepGasStatus(');
 code += slice('function prepMigNote(n){', '\n');
+code += slice('var prepExpLots=[];', 'function prepExpFetch(){') + slice('function prepExpOverseas(v){', 'function prepLangOf(p)');   /* ★2026-12-23 賞味期限 */
 
 const calls = [];
 const ctx = {
@@ -146,6 +147,17 @@ ok(grp('ORG').every((s,i,a)=>i===0 || seq.indexOf(a[i-1])===seq.indexOf(s)-1), '
 ok(seq.length === run('PREP_PRODUCTS.length + prepAdded.length'), '並べ替えで行が増えたり減ったりしない（' + seq.length + '行）');
 ok(run('prepCalc().map(function(r){return r.p.sku;}).join()') === seq.join(), 'prepCalc（表・農園向け表・ノートに送る中身）も同じ順');
 ok(run('prepVolMl({vol:"100ml×3"})') === 100 && run('prepVolMl({vol:"2000ml"})') === 2000 && run('prepVolMl({vol:""})') === null, '容量の読み取り：100ml×3→100・2000ml→2000・空→読めない');
+
+/* ★2026-12-23 賞味期限：空欄に古い「2027.11.11」が黙って入らない（ひろみさん「メメジックが2027年になってる」「ザクロソースは統合マスターを見ればわかる」） */
+console.log('\n■ 賞味期限');
+run('OOS_PRODUCTS=[{id:87,sku:"ETC001"},{id:93,sku:"ETC002"},{id:11,sku:"MEM2L"}]; prepExpLots=[]');
+ok(run('prepExpKihon(new Date(2026,11,23))')==='2028.11.11' && run('prepExpKihon(new Date(2026,7,18))')==='2027.11.11' && run('prepExpKihon(new Date(2027,8,1))')==='2028.11.11' && run('prepExpKihon(new Date(2027,11,1))')==='2029.11.11', '空欄のオイル：2026年12月→2028／2026年8月→2027／2027年9月→2028／2027年12月→2029（11.11）');
+ok(run('prepExpOf({sku:"MEM2L",exp:""})')===run('prepExpKihon()'), 'メメジック2L（空欄）はルールの日付');
+ok(run('prepExpOf({sku:"MEM2L",exp:"01.02.2030"})')==='01.02.2030', '手で入れた日付がいちばん強い');
+ok(run('prepExpOf({sku:"ETC001",exp:""})')==='', 'ザクロソース：統合マスタが読めないときは空欄（まちがった日付を入れない）');
+run('prepExpLots=[{pid:"87",status:"new",expiry:"2028.9.15"},{pid:"87",status:"incoming",expiry:"2030.1.1"},{pid:"87",status:"old",expiry:"2031.1.1"},{pid:"93",status:"new",expiry:"2028.09.25"},{pid:"11",status:"new",expiry:"2027.11.11"}]');
+ok(run('prepExpOverseas(prepExpOf({sku:"ETC001",exp:""}))')==='15.09.2028' && run('prepExpOverseas(prepExpOf({sku:"ETC002"}))')==='25.09.2028', 'ザクロソース：250ml→15.09.2028・100ml→25.09.2028（現ロットだけを見る）');
+ok(html.indexOf("?p.exp:'2027.11.11'")<0 && html.indexOf('id="prep-bulk-exp" value="2027.11.11"')<0, '書きっぱなしの 2027.11.11 が戻っていない');
 
 console.log('\n結果: PASS ' + pass + ' / FAIL ' + fail);
 process.exit(fail ? 1 : 0);
