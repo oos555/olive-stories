@@ -18,7 +18,7 @@ code += slice('function prepSetHowMode(', '/* ===== 保存：この端末');
 code += slice('var PREP_LS_KEY=', 'function prepSaveLocal(){');
 code += slice('function prepClearForNext(){', 'function prepGasStatus(');
 code += slice('function prepMigNote(n){', '\n');
-code += slice('var prepExpLots=[];', 'function prepExpFetch(){') + slice('function prepExpOverseas(v){', 'function prepLangOf(p)');   /* ★2026-12-23 賞味期限 */
+code += slice('var prepExpLots=[];', 'function prepExpFetch(){') + slice('function prepExpOverseas(v){', 'function prepUrlOf(p)');   /* ★2026-12-23 賞味期限 */
 
 const calls = [];
 const ctx = {
@@ -157,6 +157,12 @@ ok(run('prepExpOf({sku:"MEM2L",exp:"01.02.2030"})')==='01.02.2030', '手で入�
 ok(run('prepExpOf({sku:"ETC001",exp:""})')==='', 'ザクロソース：統合マスタが読めないときは空欄（まちがった日付を入れない）');
 run('prepExpLots=[{pid:"87",status:"new",expiry:"2028.9.15"},{pid:"87",status:"incoming",expiry:"2030.1.1"},{pid:"87",status:"old",expiry:"2031.1.1"},{pid:"93",status:"new",expiry:"2028.09.25"},{pid:"11",status:"new",expiry:"2027.11.11"}]');
 ok(run('prepExpOverseas(prepExpOf({sku:"ETC001",exp:""}))')==='15.09.2028' && run('prepExpOverseas(prepExpOf({sku:"ETC002"}))')==='25.09.2028', 'ザクロソース：250ml→15.09.2028・100ml→25.09.2028（現ロットだけを見る）');
+ok(run('prepExpOf({sku:"",name:"テーブルオリーブ緑",exp:""})')==='', 'テーブルオリーブ：空欄にしたら空欄のまま（日付を勝手に入れない）');
+ok(run('prepPrintOf({cont:"缶",vol:"2000ml"})+prepColorOf({cont:"缶",vol:"5000ml"})')==='JapanB&W' && run('prepPrintOf({cont:"瓶",vol:"250ml"})+prepColorOf({cont:"瓶",vol:"250ml"})')==='TurkeyColor' && run('prepPrintOf({cont:"缶",vol:"2000ml",lblPrint:"Turkey"})')==='Turkey', '2L・5L缶の初めの値は日本・白黒／瓶は今までどおり／手で選んだものが優先');
+run('prepMig={}; prepAdded=[{id:"U1",enName:"table olove green "},{id:"U2",enName:"tabele olive black"},{id:"U3",enName:"Organik"}]; prepOrderNotes=[{cat:"書類",ja:"もとの備考"}]; prepMigrate20261223(); prepMigrate20261223();');
+ok(run('prepAdded.map(function(a){return a.enName}).join("/")')==='Table olives (green)/Table olives (black)/Organik' && run('prepOrderNotes.length')===2 && run('prepOrderNotes[0].ja')==='もとの備考', '1回だけの直し：つづり2つ＋備考1行。2回呼んでも増えない・ほかは触らない');
+run('prepOrderNotes.pop(); prepMigrate20261223();');
+ok(run('prepOrderNotes.length')===1, '足した備考を消したら、戻ってこない');
 ok(html.indexOf("?p.exp:'2027.11.11'")<0 && html.indexOf('id="prep-bulk-exp" value="2027.11.11"')<0, '書きっぱなしの 2027.11.11 が戻っていない');
 
 console.log('\n結果: PASS ' + pass + ' / FAIL ' + fail);

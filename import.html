@@ -7,7 +7,7 @@
 <!-- ★2026-08-18 版の見張り（古いコピーを開いていたら自動で最新に取り直す）。
      この2行と oos-version.js / version.json を消さないでください。
      消すと「直したのに古いまま」「戻ったように見える」が また起きます。 -->
-<meta name="oos-version" content="2026-12-23-01">
+<meta name="oos-version" content="2026-12-23-02">
 <script src="oos-version.js"></script>
 <!-- ★2026-09-12 日付の形をそろえる【親】。スプシを通ると時刻つきに化けるため。
      これが無いと「NaN月NaN日」や、1日ずれた出荷指示が出ます。消さないでください。 -->
@@ -4086,6 +4086,19 @@ var prepHistory = [];
 var prepFolderUrl = '';
 var prepTableMemo = '';   /* 輸入準備の表・一言メモ（その都度の農園申し送り） */
 var prepOrderNotes = [];
+/* ★2026-12-23 保存に残っている中身を1回だけ直す（mig に印を残すので、あとで消しても・書き直しても戻ってこない）
+   ①テーブルオリーブの英語名のつづり（手で入れた文字。まったく同じ文字のときだけ直す）
+   ②備考に「2L・5L缶のラベルは日本で印刷／ロット番号を缶に書いてもらう」を1行足す（ほかの備考には触らない） */
+var prepMig={};
+function prepMigrate20261223(){
+  if(prepMig.m20261223) return; prepMig.m20261223=1;
+  prepAdded.forEach(function(a){
+    if(a&&a.enName==='table olove green ') a.enName='Table olives (green)';
+    if(a&&a.enName==='tabele olive black') a.enName='Table olives (black)';
+  });
+  prepOrderNotes.push({cat:'ラベル',tr:"2 L ve 5 L tenekelerin etiketlerini Japonya'da basıyoruz (siyah-beyaz); Türkiye'de etiket basmanıza veya yapıştırmanıza gerek yok. Lütfen lot numarasını her tenekenin üzerine mutlaka yazın.",
+    ja:'2L缶・5L缶のラベルは日本で印刷します（白黒）。トルコでの印刷や貼り付けは不要です。ロット番号を、必ずすべての缶に書いてください。',c:false,src:''});
+}
 var prepAdded = [];   /* 自分で足した商品（完全オブジェクト） */
 var prepRemoved = []; /* 消した商品のid */
 var prepCopack = []; /* 同梱依頼物（オイル以外）：{name,qty,unit,tr,memo} */
@@ -4456,7 +4469,7 @@ function prepBottlesTableHtml(rows){
 var PREP_LS_KEY='oos_prep_state_v1';
 var prepGasReady=false, prepGasTimer=null, prepGasBusy=false;
 function prepBuildState(){
-  var st={v:1,mode:prepMode,history:prepHistory,folderUrl:prepFolderUrl,tableMemo:prepTableMemo,orderNotes:prepOrderNotes,labelLinks:prepLabelLinks,added:prepAdded,removed:prepRemoved,copack:prepCopack,howMode:prepHowMode,p:{}};
+  var st={v:1,mode:prepMode,history:prepHistory,folderUrl:prepFolderUrl,tableMemo:prepTableMemo,orderNotes:prepOrderNotes,labelLinks:prepLabelLinks,added:prepAdded,removed:prepRemoved,copack:prepCopack,howMode:prepHowMode,mig:prepMig,p:{}};
   PREP_PRODUCTS.forEach(function(p){ st.p[p.id]={s:p.stock,r:p.res,t:p.target,b:p.box,name:p.name,sku:p.sku,vol:p.vol,cont:p.cont,exp:p.exp,lblLang:p.lblLang,lblPrint:p.lblPrint,lblUrl:p.lblUrl,lblColor:p.lblColor,notes:p.notes,enName:p.enName,manual:p.manual,manualBoxes:p.manualBoxes,manualN:p.manualN,noFarm:p.noFarm,impN:p.impN,hand:p.hand}; });
   try{ if(typeof ltcBuildState==='function') st.ltc=ltcBuildState(); }catch(eLtc){}   /* ★2026-12-01 レ・トレ・コロンネの表も同じ保存に相乗り（ノヴァヴェラの項目は1つも変えていない） */
   try{ if(typeof mzBuildState==='function') st.mz=mzBuildState(); }catch(eMz){}   /* ★2026-12-04 モッジカートの表も同じ保存に相乗り（ほかの農園の項目は1つも変えていない） */
@@ -4487,6 +4500,8 @@ function prepApplyState(st){
   })();
   prepCopack = Array.isArray(st.copack) ? st.copack : [];
   prepRemoved = Array.isArray(st.removed) ? st.removed : [];
+  prepMig = (st.mig&&typeof st.mig==='object') ? st.mig : {};
+  prepMigrate20261223();
   if(st.p){ PREP_PRODUCTS.forEach(function(p){ var s=st.p[p.id]; if(!s) return;
     if('s' in s)p.stock=s.s; if('r' in s)p.res=s.r; if('t' in s)p.target=s.t; if('b' in s)p.box=s.b;
     if(s.name!=null)p.name=s.name; if(s.sku!=null)p.sku=s.sku; if(s.vol!=null)p.vol=s.vol; if(s.cont!=null)p.cont=s.cont;
@@ -4605,15 +4620,16 @@ function prepRenderTableMemo(){ var el=document.getElementById('prep-table-memo'
 /* ★2026-12-23 賞味期限が空欄の商品に、書きっぱなしの「2027.11.11」が黙って入っていた。
    ひろみさん「メメジックが2027年になってる。2028に直して」「ザクロソースは統合マスターを見ればわかる」「なぜこうなったのかも調べてから直して」
    今の作り：手で入れた日付がいちばん強い。空欄のときだけ、
-   　・オイルなど＝ひろみさんのルール「毎年11月11日で固定・新油の年の2年後」から計算（11月・12月は2年後、1〜10月は翌年の 11.11）
+   　・ノヴァヴェラのオイル（品番 ORG・MEM・CHF）＝ひろみさんのルール「毎年11月11日で固定・新油の年の2年後」から計算（11月・12月は2年後、1〜10月は翌年の 11.11）
    　・ザクロソース（品番 ETC…）＝統合マスタNの現ロットの賞味期限（読めないときは空欄のまま。まちがった日付は入れない）
+   　・それ以外（テーブルオリーブなど）＝空欄のまま（ひろみさん「賞味期限はまだ聞いてないからブランクにしておいて」）
    年を直接書かない。★戻さないでください */
 var prepExpLots=[];   /* 統合マスタNの在庫ロット（読むだけ） */
 function prepExpKihon(d){ d=d||new Date(); return (d.getFullYear()+((d.getMonth()+1)>=11?2:1))+'.11.11'; }
 function prepExpOf(p){
   if(p.exp!=null&&p.exp!=='') return p.exp;
   if(/^ETC/.test(String(p.sku||''))) return prepExpFromLots(prepExpLots,(typeof OOS_PRODUCTS!=='undefined')?OOS_PRODUCTS:[])[p.sku]||'';
-  return prepExpKihon();
+  return /^(ORG|MEM|CHF)/.test(String(p.sku||''))?prepExpKihon():'';
 }
 function prepExpNum(v){ var n=String(v==null?'':v).match(/\d+/g); return (n&&n.length>=3&&n[0].length===4)?(+n[0]*10000+ +n[1]*100+ +n[2]):0; }
 function prepExpFromLots(lots,products){
@@ -4646,8 +4662,11 @@ function prepExpOverseas(v){
   return pad(d)+'.'+pad(mo)+'.'+y;
 }
 function prepLangOf(p){ return p.lblLang||'Turkish'; }
-function prepPrintOf(p){ return p.lblPrint||'Turkey'; }
-function prepColorOf(p){ return p.lblColor||'Color'; }
+/* ★2026-12-23 ひろみさん「2リットル、5リットルのラベルは、日本で印刷、白黒。トルコでは印刷も何もしません」
+   → 2L・5Lの缶は、選んでいないときの初めの値を「日本・白黒」にする（前は「トルコ・カラー」が黙って入っていた）。手で選んだものが優先 ★戻さないでください */
+function prepIsBigCan(p){ return p.cont==='缶' && /^(2000|5000)ml$/.test(String(p.vol||'')); }
+function prepPrintOf(p){ return p.lblPrint||(prepIsBigCan(p)?'Japan':'Turkey'); }
+function prepColorOf(p){ return p.lblColor||(prepIsBigCan(p)?'B&W':'Color'); }
 function prepUrlOf(p){ return p.lblUrl||''; }
 function prepAttr(s){ return (s==null?'':(''+s)).replace(/&/g,'&amp;').replace(/"/g,'&quot;'); }
 function prepSetLbl(id,field,val){ var p=prepFind(id); if(p) p[field]=val; prepSaveLocal(); prepRender(); }
