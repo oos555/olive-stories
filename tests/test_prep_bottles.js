@@ -114,8 +114,9 @@ run('prepSetResB("YS250A","3")');    ok(R('ORG250').sell === -3 && R('MEM250').s
 const t2 = run('prepBottlesTableHtml(prepCalc())');
 ok(t2.indexOf('＋セット分 20') >= 0 && t2.indexOf('国内で組む<br>中身のオイルから引きます') >= 0, '「＋セット分」と「中身のオイルから引きます」が出る');
 const pal = (n) => run('prepPalletRow('+n+',12)').replace(/<[^>]+>/g,'');
-ok(t2.indexOf('1パレット＝約70ケース') > t2.indexOf('合計 →'), '合計のすぐ下にパレットの目安');
-ok(pal(15).indexOf('1パレットの目安 70箱まで、あと55箱') >= 0 && pal(70).indexOf('ちょうど 1パレット分') >= 0 && pal(85).indexOf('2パレットの目安 140箱まで、あと55箱') >= 0 && pal(0).indexOf('箱数を入れると') >= 0, '15・70・85・0箱の出方');
+ok(t2.indexOf('1パレットに積める箱数') > t2.indexOf('合計 →'), '合計のすぐ下にパレットの目安');
+ok(pal(15).indexOf('1枚の目安 90箱まで、あと75箱') >= 0 && pal(90).indexOf('ちょうど 1枚分') >= 0 && pal(100).indexOf('2枚の目安 180箱まで、あと80箱') >= 0 && pal(0).indexOf('箱数を入れると') >= 0, '15・90・100・0箱の出方（大きいパレット＝90箱・2026-12-24）');
+ok(pal(79).indexOf('100×120cm）＝ 90箱') >= 0 && pal(79).indexOf('80×120cm）＝ 未確認') >= 0 && pal(79).indexOf('あと11箱') >= 0, '大小のパレットを両方出す。小は農園に聞くまで未確認');
 run('prepApplyState('+st0+')');
 
 console.log('テスト4：🅰 はそのまま／切り替えが共有保存に残る／まっさらで ① も消える');
